@@ -33,6 +33,7 @@
 <header>
   <a href="index.html">← Zurück zum Menü</a>
   <span class="balance" id="balance">…</span>
+  <small style="color:#9db8ac">v3</small>
 </header>
 
 <h1>🎰 Fruit Slots</h1>
@@ -106,7 +107,6 @@
 
   async function spin() {
     if (busy || !loggedIn) return;
-    if (balance < bet) { $("msg").textContent = "Nicht genug Guthaben für diesen Einsatz."; return; }
     busy = true;
     $("spin").disabled = true;
     $("msg").textContent = "";
