@@ -3,253 +3,172 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Unser Casino</title>
+<title>Fruit Slots</title>
 <style>
-  :root {
-    --felt: #0d3b2e;
-    --felt-dark: #082a21;
-    --gold: #e8b64a;
-    --cream: #f5ecd7;
-    --red: #b3282d;
-    --muted: #9db8ac;
-  }
+  :root { --felt:#0d3b2e; --felt-dark:#082a21; --gold:#e8b64a; --cream:#f5ecd7; --muted:#9db8ac; }
   * { box-sizing: border-box; margin: 0; }
-  body {
-    background: radial-gradient(ellipse at top, var(--felt) 0%, var(--felt-dark) 70%) fixed;
-    color: var(--cream);
-    font-family: Georgia, "Times New Roman", serif;
-    min-height: 100vh;
-  }
-  header {
-    display: flex; justify-content: space-between; align-items: center;
-    flex-wrap: wrap; gap: 12px;
-    padding: 18px 28px;
-    border-bottom: 2px solid var(--gold);
-  }
-  .logo { font-size: 1.7rem; font-weight: bold; color: var(--gold); letter-spacing: 1px; }
-  .account { display: flex; align-items: center; gap: 14px; font-family: system-ui, sans-serif; }
-  .balance { background: rgba(0,0,0,.35); border: 1px solid var(--gold); border-radius: 999px; padding: 8px 18px; color: var(--gold); font-weight: 600; }
-  button {
-    font: inherit; font-family: system-ui, sans-serif; font-weight: 600;
-    background: var(--gold); color: #1d1405; border: 0; border-radius: 8px;
-    padding: 9px 18px; cursor: pointer;
-  }
+  body { background: radial-gradient(ellipse at top, var(--felt) 0%, var(--felt-dark) 70%) fixed; color: var(--cream); font-family: Georgia, serif; min-height: 100vh; text-align: center; }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; border-bottom: 2px solid var(--gold); font-family: system-ui, sans-serif; }
+  a { color: var(--gold); }
+  .balance { border: 1px solid var(--gold); border-radius: 999px; padding: 8px 18px; color: var(--gold); font-weight: 600; background: rgba(0,0,0,.35); }
+  h1 { color: var(--gold); margin: 28px 0 18px; }
+  .machine { display: inline-block; background: var(--felt-dark); border: 3px solid var(--gold); border-radius: 18px; padding: 24px; }
+  .reels { display: flex; gap: 12px; justify-content: center; }
+  .reel { width: 92px; height: 110px; display: flex; align-items: center; justify-content: center; font-size: 3.4rem; background: var(--cream); border-radius: 10px; box-shadow: inset 0 4px 10px rgba(0,0,0,.35); }
+  .reel.spinning { filter: blur(1.5px); }
+  .bets { margin: 22px 0 14px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font-family: system-ui, sans-serif; }
+  button { font-family: system-ui, sans-serif; font-weight: 600; font-size: 1rem; background: var(--gold); color: #1d1405; border: 0; border-radius: 8px; padding: 10px 18px; cursor: pointer; }
   button:hover { filter: brightness(1.1); }
   button:focus-visible { outline: 3px solid var(--cream); outline-offset: 2px; }
-  .btn { display: inline-block; text-decoration: none; font-family: system-ui, sans-serif; font-weight: 600; background: var(--gold); color: #1d1405; border-radius: 8px; padding: 9px 18px; }
-  .btn:hover { filter: brightness(1.1); }
   button:disabled { background: #3b5a4e; color: var(--muted); cursor: not-allowed; filter: none; }
-  main { max-width: 1100px; margin: 0 auto; padding: 32px 20px 60px; display: grid; grid-template-columns: 1.4fr 1fr; gap: 36px; }
-  @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
-  h2 { font-size: 1.6rem; color: var(--gold); margin-bottom: 16px; }
-  .games { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; }
-  .game {
-    background: var(--felt-dark); border: 2px solid var(--gold); border-radius: 14px;
-    padding: 22px 16px; text-align: center;
-  }
-  .game .icon { font-size: 3rem; display: block; margin-bottom: 8px; }
-  .game h3 { font-size: 1.15rem; margin-bottom: 4px; }
-  .game p { font-family: system-ui, sans-serif; font-size: .85rem; color: var(--muted); margin-bottom: 14px; }
-  .game.locked { border-style: dashed; border-color: #4f7a69; }
-  .board { background: rgba(0,0,0,.3); border-radius: 14px; padding: 20px; }
-  ol { list-style: none; padding: 0; }
-  li {
-    display: grid; grid-template-columns: 2.2rem 1fr auto; align-items: center; gap: 8px;
-    padding: 11px 6px; border-bottom: 1px solid rgba(232,182,74,.25);
-    font-family: system-ui, sans-serif;
-  }
-  li:last-child { border-bottom: 0; }
-  .rank { font-size: 1.3rem; text-align: center; }
-  .name { font-weight: 600; }
-  .money { color: var(--gold); font-weight: 700; font-variant-numeric: tabular-nums; }
-  li.me { background: rgba(232,182,74,.15); border-radius: 8px; }
-  .note { margin-top: 14px; font-family: system-ui, sans-serif; font-size: .8rem; color: var(--muted); }
-
-  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 10; }
-  .modal-bg[hidden] { display: none; }
-  .modal { background: var(--felt-dark); border: 2px solid var(--gold); border-radius: 14px; padding: 26px; width: 100%; max-width: 360px; font-family: system-ui, sans-serif; }
-  .modal h2 { margin-bottom: 14px; font-family: Georgia, serif; }
-  .modal label { display: block; font-size: .85rem; color: var(--muted); margin: 10px 0 4px; }
-  .modal input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--gold); background: rgba(0,0,0,.35); color: var(--cream); font: inherit; }
-  .modal input:focus-visible { outline: 3px solid var(--cream); }
-  .modal .actions { display: flex; gap: 10px; margin-top: 18px; align-items: center; }
-  .link { background: none; color: var(--gold); padding: 0; text-decoration: underline; font-weight: 400; }
-  #auth-error { color: #ff9a9a; font-size: .85rem; margin-top: 12px; min-height: 1.2em; }
+  .bets button { background: transparent; color: var(--gold); border: 2px solid var(--gold); }
+  .bets button.active { background: var(--gold); color: #1d1405; }
+  #spin { font-size: 1.3rem; padding: 14px 44px; }
+  #msg { min-height: 2.6em; margin-top: 16px; font-family: system-ui, sans-serif; font-size: 1.1rem; }
+  .win { color: var(--gold); font-weight: 700; }
+  .plus { color: #4ade80; font-weight: 700; }
+  .minus { color: #ff6b6b; font-weight: 700; }
+  .total { font-family: system-ui, sans-serif; margin-top: 14px; color: var(--muted); }
+  .pay { margin: 28px auto 40px; max-width: 420px; font-family: system-ui, sans-serif; font-size: .9rem; color: var(--muted); line-height: 1.7; }
 </style>
 </head>
 <body>
-
 <header>
-  <div class="logo">♠ Unser Casino</div>
-  <div class="account">
-    <span id="user-name"></span>
-    <span class="balance" id="balance" hidden></span>
-    <button id="auth-btn">Anmelden</button>
-  </div>
+  <a href="index.html">← Zurück zum Menü</a>
+  <span class="balance" id="balance">…</span>
+  <small style="color:#9db8ac">v5</small>
 </header>
 
-<div class="modal-bg" id="modal" hidden>
-  <div class="modal">
-    <h2 id="modal-title">Anmelden</h2>
-    <div id="name-row" hidden>
-      <label for="in-name">Spielername</label>
-      <input id="in-name" maxlength="20" autocomplete="nickname">
-    </div>
-    <label for="in-email">E-Mail</label>
-    <input id="in-email" type="email" autocomplete="email">
-    <label for="in-pass">Passwort (mindestens 6 Zeichen)</label>
-    <input id="in-pass" type="password" autocomplete="current-password">
-    <div id="auth-error" role="alert"></div>
-    <div class="actions">
-      <button id="submit-btn">Anmelden</button>
-      <button class="link" id="switch-btn">Neu hier? Registrieren</button>
-    </div>
-    <div class="actions"><button class="link" id="close-btn">Schließen</button></div>
+<h1>🎰 Fruit Slots</h1>
+
+<div class="machine">
+  <div class="reels">
+    <div class="reel" id="r0">🍒</div>
+    <div class="reel" id="r1">🍋</div>
+    <div class="reel" id="r2">🍊</div>
   </div>
+  <div class="bets" id="bets"></div>
+  <button id="spin">Drehen</button>
+  <div id="msg" role="status"></div>
+  <div class="total">Gesamtbilanz: <span id="delta">…</span></div>
 </div>
 
-<main>
-  <section>
-    <h2>Spiele</h2>
-    <div class="games">
-      <div class="game">
-        <span class="icon">🎰</span>
-        <h3>Fruit Slots</h3>
-        <p>Unser erster Slot</p>
-        <a class="btn" href="fruit-slots.html?v=4">Spielen</a>
-      </div>
-      <div class="game locked">
-        <span class="icon">🎡</span>
-        <h3>Roulette</h3>
-        <p>Geplant</p>
-        <button disabled>Gesperrt</button>
-      </div>
-      <div class="game locked">
-        <span class="icon">🃏</span>
-        <h3>Blackjack</h3>
-        <p>Geplant</p>
-        <button disabled>Gesperrt</button>
-      </div>
-      <div class="game locked">
-        <span class="icon">✨</span>
-        <h3>Dein Slot</h3>
-        <p>Von Freunden gebaut</p>
-        <button disabled>Gesperrt</button>
-      </div>
-    </div>
-  </section>
-
-  <aside class="board">
-    <h2>Rangliste</h2>
-    <ol id="ranking"></ol>
-    <p class="note">Alle registrierten Spieler, sortiert nach Guthaben.</p>
-  </aside>
-</main>
+<div class="pay">
+  Drei gleiche: 🍒 ×6 · 🍋 ×10 · 🍊 ×14 · 🍇 ×20 · 🔔 ×40 · ⭐ ×80 · 7️⃣ ×200<br>
+  Zwei Kirschen: ×3
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
-  const SUPABASE_URL = "https://cqcvtmzhzjgisucfvvqh.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_K9YN75GHZ-Sh3093ajoeFg_EWyDTMzd";
-  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-    auth: { lock: async (name, timeout, fn) => await fn() }
-  });
+  const db = supabase.createClient(
+    "https://cqcvtmzhzjgisucfvvqh.supabase.co",
+    "sb_publishable_K9YN75GHZ-Sh3093ajoeFg_EWyDTMzd",
+    { auth: { lock: async (name, timeout, fn) => await fn() } }
+  );
 
+  // Symbole in der gleichen Reihenfolge wie in der Datenbank-Funktion (1 bis 7)
+  const SYMBOLS = ["🍒", "🍋", "🍊", "🍇", "🔔", "⭐", "7️⃣"];
+  const BETS = [10, 50, 100, 500];
   const $ = id => document.getElementById(id);
-  const medals = ["🥇", "🥈", "🥉"];
-  let mode = "login";
-  let myId = null;
+  let bet = 10, balance = 0, busy = false, loggedIn = false;
 
-  async function loadRanking() {
-    const { data, error } = await db.from("profiles").select("id,name,money").order("money", { ascending: false }).limit(20);
-    const list = $("ranking");
-    list.innerHTML = "";
-    if (error) { list.textContent = "Rangliste konnte nicht geladen werden."; return; }
-    if (!data.length) { list.textContent = "Noch keine Spieler. Registriere dich als Erster!"; return; }
-    data.forEach((p, i) => {
-      const li = document.createElement("li");
-      if (p.id === myId) li.className = "me";
-      const r = document.createElement("span"); r.className = "rank"; r.textContent = medals[i] || (i + 1);
-      const n = document.createElement("span"); n.className = "name"; n.textContent = p.name;
-      const m = document.createElement("span"); m.className = "money"; m.textContent = Number(p.money).toLocaleString("de-DE") + " 💰";
-      li.append(r, n, m);
-      list.appendChild(li);
-    });
+  const fmt = n => Number(n).toLocaleString("de-DE") + " 💰";
+  const START = 10000;
+  function signed(n) { return (n > 0 ? "+" : n < 0 ? "\u2212" : "") + Math.abs(n).toLocaleString("de-DE"); }
+  function cls(n) { return n > 0 ? "plus" : n < 0 ? "minus" : ""; }
+  function showDelta() {
+    const d = balance - START;
+    $("delta").className = cls(d);
+    $("delta").textContent = signed(d) + " 💰";
   }
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-  async function refreshUser() {
+  BETS.forEach(b => {
+    const btn = document.createElement("button");
+    btn.textContent = b;
+    btn.onclick = () => { bet = b; renderBets(); };
+    btn.dataset.bet = b;
+    $("bets").appendChild(btn);
+  });
+  function renderBets() {
+    [...$("bets").children].forEach(btn => btn.classList.toggle("active", Number(btn.dataset.bet) === bet));
+  }
+  renderBets();
+
+  async function loadBalance() {
     const { data: { session } } = await db.auth.getSession();
-    myId = session ? session.user.id : null;
-    if (myId) {
-      const { data } = await db.from("profiles").select("name,money").eq("id", myId).single();
-      $("user-name").textContent = data ? data.name : "";
-      $("balance").textContent = data ? Number(data.money).toLocaleString("de-DE") + " 💰" : "";
-      $("balance").hidden = !data;
-      $("auth-btn").textContent = "Abmelden";
-    } else {
-      $("user-name").textContent = "Gast";
-      $("balance").hidden = true;
-      $("auth-btn").textContent = "Anmelden";
+    if (!session) {
+      loggedIn = false;
+      $("balance").textContent = "Nicht angemeldet";
+      $("msg").innerHTML = 'Bitte zuerst im <a href="index.html">Menü</a> anmelden.';
+      $("spin").disabled = true;
+      return;
     }
-    loadRanking();
+    const check = await db.auth.getUser();
+    if (check.error || !check.data.user) {
+      await db.auth.signOut();
+      loggedIn = false;
+      $("balance").textContent = "Abgemeldet";
+      $("msg").innerHTML = 'Deine Anmeldung ist ungültig. Bitte im <a href="index.html">Menü</a> neu anmelden.';
+      $("spin").disabled = true;
+      return;
+    }
+    loggedIn = true;
+    const { data, error } = await db.from("profiles").select("money").eq("id", session.user.id).maybeSingle();
+    if (error || !data) {
+      $("balance").textContent = "Fehler";
+      $("msg").textContent = error ? "Guthaben konnte nicht geladen werden: " + error.message : "Kein Profil für " + session.user.email + " gefunden.";
+      $("spin").disabled = true;
+      return;
+    }
+    balance = Number(data.money);
+    $("balance").textContent = fmt(balance);
+    showDelta();
+    if (balance < 10) $("msg").textContent = "Dein Guthaben ist zu niedrig zum Spielen.";
   }
 
-  function setMode(m) {
-    mode = m;
-    const reg = m === "register";
-    $("modal-title").textContent = reg ? "Registrieren" : "Anmelden";
-    $("submit-btn").textContent = reg ? "Konto erstellen" : "Anmelden";
-    $("switch-btn").textContent = reg ? "Schon ein Konto? Anmelden" : "Neu hier? Registrieren";
-    $("name-row").hidden = !reg;
-    $("auth-error").textContent = "";
+  async function spin() {
+    if (busy || !loggedIn) return;
+    busy = true;
+    $("spin").disabled = true;
+    $("msg").textContent = "";
+
+    const reels = [0, 1, 2].map(i => $("r" + i));
+    reels.forEach(r => r.classList.add("spinning"));
+    const timer = setInterval(() => {
+      reels.forEach(r => { if (r.classList.contains("spinning")) r.textContent = SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)]; });
+    }, 70);
+
+    const { data, error } = await db.rpc("spin_fruit", { bet });
+
+    if (error) {
+      clearInterval(timer);
+      reels.forEach(r => r.classList.remove("spinning"));
+      $("msg").textContent = "Fehler: " + error.message;
+      busy = false; $("spin").disabled = false;
+      return;
+    }
+
+    for (let i = 0; i < 3; i++) {
+      await sleep(500);
+      reels[i].classList.remove("spinning");
+      reels[i].textContent = SYMBOLS[data.reels[i] - 1];
+    }
+    clearInterval(timer);
+
+    balance = Number(data.balance);
+    $("balance").textContent = fmt(balance);
+    showDelta();
+    const net = Number(data.win) - bet;
+    $("msg").innerHTML = data.win > 0
+      ? 'Auszahlung ' + fmt(data.win) + ' <span class="' + cls(net) + '">(' + signed(net) + ')</span>'
+      : 'Leider nichts <span class="minus">(' + signed(-bet) + ')</span>';
+    busy = false;
+    $("spin").disabled = false;
   }
 
-  $("auth-btn").onclick = async () => {
-    if (myId) { await db.auth.signOut(); return; }
-    setMode("login");
-    $("modal").hidden = false;
-  };
-  $("close-btn").onclick = () => { $("modal").hidden = true; };
-  $("switch-btn").onclick = () => setMode(mode === "login" ? "register" : "login");
-
-  $("submit-btn").onclick = async () => {
-    const email = $("in-email").value.trim();
-    const password = $("in-pass").value;
-    const name = $("in-name").value.trim();
-    const err = $("auth-error");
-    err.textContent = "";
-    if (mode === "register" && !name) { err.textContent = "Bitte einen Spielernamen eingeben."; return; }
-    $("submit-btn").disabled = true;
-    err.style.color = "var(--muted)";
-    err.textContent = "Einen Moment …";
-    const timer = setTimeout(() => {
-      err.style.color = "#ff9a9a";
-      err.textContent = "Dauert ungewöhnlich lange. Schließe andere Tabs dieser Seite und lade neu.";
-    }, 8000);
-    try {
-      const res = mode === "register"
-        ? await db.auth.signUp({ email, password, options: { data: { name } } })
-        : await db.auth.signInWithPassword({ email, password });
-      if (res.error) {
-        err.style.color = "#ff9a9a";
-        err.textContent = res.error.message;
-      } else {
-        $("modal").hidden = true;
-        err.textContent = "";
-        refreshUser();
-      }
-    } catch (e) {
-      err.style.color = "#ff9a9a";
-      err.textContent = "Fehler: " + (e.message || e);
-    } finally {
-      clearTimeout(timer);
-      $("submit-btn").disabled = false;
-    }
-  };
-
-  // Wichtig: nicht direkt im Listener abfragen, sonst blockiert sich der Login selbst
-  db.auth.onAuthStateChange(() => { setTimeout(refreshUser, 0); });
-  refreshUser();
+  $("spin").onclick = spin;
+  loadBalance();
 </script>
-
 </body>
 </html>
