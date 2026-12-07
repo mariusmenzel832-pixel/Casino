@@ -148,7 +148,9 @@
 <script>
   const SUPABASE_URL = "https://cqcvtmzhzjgisucfvvqh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_K9YN75GHZ-Sh3093ajoeFg_EWyDTMzd";
-  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: { lock: async (name, timeout, fn) => await fn() }
+  });
 
   const $ = id => document.getElementById(id);
   const medals = ["🥇", "🥈", "🥉"];
@@ -211,16 +213,39 @@
     const email = $("in-email").value.trim();
     const password = $("in-pass").value;
     const name = $("in-name").value.trim();
-    $("auth-error").textContent = "";
-    if (mode === "register" && !name) { $("auth-error").textContent = "Bitte einen Spielernamen eingeben."; return; }
-    const res = mode === "register"
-      ? await db.auth.signUp({ email, password, options: { data: { name } } })
-      : await db.auth.signInWithPassword({ email, password });
-    if (res.error) { $("auth-error").textContent = res.error.message; return; }
-    $("modal").hidden = true;
+    const err = $("auth-error");
+    err.textContent = "";
+    if (mode === "register" && !name) { err.textContent = "Bitte einen Spielernamen eingeben."; return; }
+    $("submit-btn").disabled = true;
+    err.style.color = "var(--muted)";
+    err.textContent = "Einen Moment …";
+    const timer = setTimeout(() => {
+      err.style.color = "#ff9a9a";
+      err.textContent = "Dauert ungewöhnlich lange. Schließe andere Tabs dieser Seite und lade neu.";
+    }, 8000);
+    try {
+      const res = mode === "register"
+        ? await db.auth.signUp({ email, password, options: { data: { name } } })
+        : await db.auth.signInWithPassword({ email, password });
+      if (res.error) {
+        err.style.color = "#ff9a9a";
+        err.textContent = res.error.message;
+      } else {
+        $("modal").hidden = true;
+        err.textContent = "";
+        refreshUser();
+      }
+    } catch (e) {
+      err.style.color = "#ff9a9a";
+      err.textContent = "Fehler: " + (e.message || e);
+    } finally {
+      clearTimeout(timer);
+      $("submit-btn").disabled = false;
+    }
   };
 
-  db.auth.onAuthStateChange(() => refreshUser());
+  // Wichtig: nicht direkt im Listener abfragen, sonst blockiert sich der Login selbst
+  db.auth.onAuthStateChange(() => { setTimeout(refreshUser, 0); });
   refreshUser();
 </script>
 
