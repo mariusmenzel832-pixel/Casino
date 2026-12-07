@@ -62,6 +62,17 @@
   .money { color: var(--gold); font-weight: 700; font-variant-numeric: tabular-nums; }
   li.me { background: rgba(232,182,74,.15); border-radius: 8px; }
   .note { margin-top: 14px; font-family: system-ui, sans-serif; font-size: .8rem; color: var(--muted); }
+
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 10; }
+  .modal-bg[hidden] { display: none; }
+  .modal { background: var(--felt-dark); border: 2px solid var(--gold); border-radius: 14px; padding: 26px; width: 100%; max-width: 360px; font-family: system-ui, sans-serif; }
+  .modal h2 { margin-bottom: 14px; font-family: Georgia, serif; }
+  .modal label { display: block; font-size: .85rem; color: var(--muted); margin: 10px 0 4px; }
+  .modal input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--gold); background: rgba(0,0,0,.35); color: var(--cream); font: inherit; }
+  .modal input:focus-visible { outline: 3px solid var(--cream); }
+  .modal .actions { display: flex; gap: 10px; margin-top: 18px; align-items: center; }
+  .link { background: none; color: var(--gold); padding: 0; text-decoration: underline; font-weight: 400; }
+  #auth-error { color: #ff9a9a; font-size: .85rem; margin-top: 12px; min-height: 1.2em; }
 </style>
 </head>
 <body>
@@ -69,11 +80,31 @@
 <header>
   <div class="logo">♠ Unser Casino</div>
   <div class="account">
-    <span id="user-name">Gast</span>
-    <span class="balance" id="balance">10.000 💰</span>
-    <button disabled title="Kommt in Schritt 3">Anmelden</button>
+    <span id="user-name"></span>
+    <span class="balance" id="balance" hidden></span>
+    <button id="auth-btn">Anmelden</button>
   </div>
 </header>
+
+<div class="modal-bg" id="modal" hidden>
+  <div class="modal">
+    <h2 id="modal-title">Anmelden</h2>
+    <div id="name-row" hidden>
+      <label for="in-name">Spielername</label>
+      <input id="in-name" maxlength="20" autocomplete="nickname">
+    </div>
+    <label for="in-email">E-Mail</label>
+    <input id="in-email" type="email" autocomplete="email">
+    <label for="in-pass">Passwort (mindestens 6 Zeichen)</label>
+    <input id="in-pass" type="password" autocomplete="current-password">
+    <div id="auth-error" role="alert"></div>
+    <div class="actions">
+      <button id="submit-btn">Anmelden</button>
+      <button class="link" id="switch-btn">Neu hier? Registrieren</button>
+    </div>
+    <div class="actions"><button class="link" id="close-btn">Schließen</button></div>
+  </div>
+</div>
 
 <main>
   <section>
@@ -109,39 +140,88 @@
   <aside class="board">
     <h2>Rangliste</h2>
     <ol id="ranking"></ol>
-    <p class="note">Das sind Beispieldaten. Echte Spieler kommen mit der Datenbank.</p>
+    <p class="note">Alle registrierten Spieler, sortiert nach Guthaben.</p>
   </aside>
 </main>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
-  // Beispielspieler. Später kommen diese Daten aus der Datenbank.
-  const players = [
-    { name: "Marius", money: 10000 },
-    { name: "Lena",   money: 25400 },
-    { name: "Tom",    money: 3200 },
-    { name: "Jonas",  money: 48750 },
-    { name: "Sarah",  money: 15800 }
-  ];
-  const me = "Marius";
+  const SUPABASE_URL = "https://cqcvtmzhzjgisucfvvqh.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_K9YN75GHZ-Sh3093ajoeFg_EWyDTMzd";
+  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+  const $ = id => document.getElementById(id);
   const medals = ["🥇", "🥈", "🥉"];
-  const list = document.getElementById("ranking");
+  let mode = "login";
+  let myId = null;
 
-  players
-    .sort((a, b) => b.money - a.money)
-    .forEach((p, i) => {
+  async function loadRanking() {
+    const { data, error } = await db.from("profiles").select("id,name,money").order("money", { ascending: false }).limit(20);
+    const list = $("ranking");
+    list.innerHTML = "";
+    if (error) { list.textContent = "Rangliste konnte nicht geladen werden."; return; }
+    if (!data.length) { list.textContent = "Noch keine Spieler. Registriere dich als Erster!"; return; }
+    data.forEach((p, i) => {
       const li = document.createElement("li");
-      if (p.name === me) li.className = "me";
-      li.innerHTML =
-        '<span class="rank">' + (medals[i] || (i + 1)) + '</span>' +
-        '<span class="name">' + p.name + '</span>' +
-        '<span class="money">' + p.money.toLocaleString("de-DE") + ' 💰</span>';
+      if (p.id === myId) li.className = "me";
+      const r = document.createElement("span"); r.className = "rank"; r.textContent = medals[i] || (i + 1);
+      const n = document.createElement("span"); n.className = "name"; n.textContent = p.name;
+      const m = document.createElement("span"); m.className = "money"; m.textContent = Number(p.money).toLocaleString("de-DE") + " 💰";
+      li.append(r, n, m);
       list.appendChild(li);
     });
+  }
 
-  const mine = players.find(p => p.name === me);
-  document.getElementById("user-name").textContent = me;
-  document.getElementById("balance").textContent = mine.money.toLocaleString("de-DE") + " 💰";
+  async function refreshUser() {
+    const { data: { session } } = await db.auth.getSession();
+    myId = session ? session.user.id : null;
+    if (myId) {
+      const { data } = await db.from("profiles").select("name,money").eq("id", myId).single();
+      $("user-name").textContent = data ? data.name : "";
+      $("balance").textContent = data ? Number(data.money).toLocaleString("de-DE") + " 💰" : "";
+      $("balance").hidden = !data;
+      $("auth-btn").textContent = "Abmelden";
+    } else {
+      $("user-name").textContent = "Gast";
+      $("balance").hidden = true;
+      $("auth-btn").textContent = "Anmelden";
+    }
+    loadRanking();
+  }
+
+  function setMode(m) {
+    mode = m;
+    const reg = m === "register";
+    $("modal-title").textContent = reg ? "Registrieren" : "Anmelden";
+    $("submit-btn").textContent = reg ? "Konto erstellen" : "Anmelden";
+    $("switch-btn").textContent = reg ? "Schon ein Konto? Anmelden" : "Neu hier? Registrieren";
+    $("name-row").hidden = !reg;
+    $("auth-error").textContent = "";
+  }
+
+  $("auth-btn").onclick = async () => {
+    if (myId) { await db.auth.signOut(); return; }
+    setMode("login");
+    $("modal").hidden = false;
+  };
+  $("close-btn").onclick = () => { $("modal").hidden = true; };
+  $("switch-btn").onclick = () => setMode(mode === "login" ? "register" : "login");
+
+  $("submit-btn").onclick = async () => {
+    const email = $("in-email").value.trim();
+    const password = $("in-pass").value;
+    const name = $("in-name").value.trim();
+    $("auth-error").textContent = "";
+    if (mode === "register" && !name) { $("auth-error").textContent = "Bitte einen Spielernamen eingeben."; return; }
+    const res = mode === "register"
+      ? await db.auth.signUp({ email, password, options: { data: { name } } })
+      : await db.auth.signInWithPassword({ email, password });
+    if (res.error) { $("auth-error").textContent = res.error.message; return; }
+    $("modal").hidden = true;
+  };
+
+  db.auth.onAuthStateChange(() => refreshUser());
+  refreshUser();
 </script>
 
 </body>
