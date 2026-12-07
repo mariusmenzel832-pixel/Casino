@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Candy Rush</title>
+<style>
+  :root { --felt:#4a1f57; --felt-dark:#2b1034; --gold:#ff8fc8; --cream:#fdf1f8; --muted:#d3b5cc; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: radial-gradient(ellipse at top, var(--felt) 0%, var(--felt-dark) 75%) fixed; color: var(--cream); font-family: Georgia, serif; min-height: 100vh; text-align: center; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 16px 24px; border-bottom: 2px solid var(--gold); font-family: system-ui, sans-serif; }
+  a { color: var(--gold); }
+  .balance { border: 1px solid var(--gold); border-radius: 999px; padding: 8px 18px; color: var(--gold); font-weight: 600; background: rgba(0,0,0,.35); }
+  h1 { color: var(--gold); margin: 24px 0 14px; }
+  .machine { display: inline-block; background: var(--felt-dark); border: 3px solid var(--gold); border-radius: 18px; padding: 14px; max-width: 100%; }
+  .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; width: min(92vw, 460px); }
+  .cell { position: relative; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: clamp(1.4rem, 6.2vw, 2.2rem); background: #f7ecf5; border-radius: 8px; transition: background .3s; }
+  .cell.hit { animation: pop .5s ease; box-shadow: 0 0 0 3px #fff, 0 0 14px 4px var(--gold); z-index: 1; }
+  @keyframes pop { 50% { transform: scale(1.18); } }
+  .lv { position: absolute; top: 1px; right: 2px; font: 700 .65rem system-ui, sans-serif; color: #fff; background: #c2185b; border-radius: 6px; padding: 0 4px; }
+  .bets { margin: 16px 0 12px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font-family: system-ui, sans-serif; }
+  button { font-family: system-ui, sans-serif; font-weight: 600; font-size: 1rem; background: var(--gold); color: #2b1034; border: 0; border-radius: 8px; padding: 10px 18px; cursor: pointer; }
+  button:hover { filter: brightness(1.1); }
+  button:focus-visible { outline: 3px solid var(--cream); outline-offset: 2px; }
+  button:disabled { background: #5a4660; color: var(--muted); cursor: not-allowed; filter: none; }
+  .bets button { background: transparent; color: var(--gold); border: 2px solid var(--gold); }
+  .bets button.active { background: var(--gold); color: #2b1034; }
+  #spin { font-size: 1.3rem; padding: 14px 44px; }
+  #msg { min-height: 2.6em; margin-top: 14px; font-family: system-ui, sans-serif; font-size: 1.1rem; }
+  .plus { color: #4ade80; font-weight: 700; }
+  .minus { color: #ff6b6b; font-weight: 700; }
+  .total { font-family: system-ui, sans-serif; margin-top: 10px; color: var(--muted); }
+  .pay { margin: 24px auto 40px; max-width: 480px; padding: 0 16px; font-family: system-ui, sans-serif; font-size: .88rem; color: var(--muted); line-height: 1.7; text-align: left; }
+</style>
+</head>
+<body>
+<header>
+  <a href="index.html">← Zurück zum Menü</a>
+  <span><span class="balance" id="balance">…</span> <small style="color:#d3b5cc">v7</small></span>
+</header>
+
+<h1>🍭 Candy Rush</h1>
+
+<div class="machine">
+  <div class="grid" id="grid"></div>
+  <div class="bets" id="bets"></div>
+  <button id="spin" disabled>Drehen</button>
+  <div id="msg" role="status"></div>
+  <div class="total">Gesamtbilanz: <span id="delta">…</span></div>
+</div>
+
+<div class="pay" id="pay"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+  const db = supabase.createClient(
+    "https://cqcvtmzhzjgisucfvvqh.supabase.co",
+    "sb_publishable_K9YN75GHZ-Sh3093ajoeFg_EWyDTMzd",
+    { auth: { lock: async (name, timeout, fn) => await fn() } }
+  );
+
+  // Muss zur Datenbank-Funktion spin_candy passen (Reihenfolge und Werte)
+  const SYMBOLS = ["🍬", "🍭", "🍪", "🍩", "🧁", "🍰", "🍦"];
+  const BASE = [0.24, 0.28, 0.38, 0.52, 0.95, 1.9, 4.8];
+  const BETS = [10, 50, 100, 500];
+  const START = 10000;
+
+  const $ = id => document.getElementById(id);
+  let bet = 10, balance = 0, busy = false, loggedIn = false;
+
+  const fmt = n => Number(n).toLocaleString("de-DE") + " 💰";
+  const signed = n => (n > 0 ? "+" : n < 0 ? "\u2212" : "") + Math.abs(n).toLocaleString("de-DE");
+  const cls = n => n > 0 ? "plus" : n < 0 ? "minus" : "";
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  // Feld aufbauen
+  const cells = [];
+  for (let i = 0; i < 49; i++) {
+    const d = document.createElement("div");
+    d.className = "cell";
+    $("grid").appendChild(d);
+    cells.push(d);
+  }
+  function levelColor(l) { return l === 0 ? "#f7ecf5" : l === 1 ? "#ffd9ea" : l < 8 ? "#ffb0d2" : l < 32 ? "#ff85b8" : "#ff4f9a"; }
+  function draw(grid, lv, hits) {
+    for (let i = 0; i < 49; i++) {
+      const c = cells[i];
+      c.innerHTML = "";
+      c.textContent = grid ? SYMBOLS[grid[i] - 1] : SYMBOLS[(i * 3 + Math.floor(i / 7)) % 7];
+      c.style.background = levelColor(lv[i]);
+      c.classList.toggle("hit", !!(hits && hits.has(i)));
+      if (lv[i] >= 2) { const b = document.createElement("span"); b.className = "lv"; b.textContent = "×" + lv[i]; c.appendChild(b); }
+    }
+  }
+  draw(null, Array(49).fill(0));
+
+  function showDelta() {
+    const d = balance - START;
+    $("delta").className = cls(d);
+    $("delta").textContent = signed(d) + " 💰";
+  }
+
+  BETS.forEach(b => {
+    const btn = document.createElement("button");
+    btn.textContent = b; btn.dataset.bet = b;
+    btn.onclick = () => { if (!busy) { bet = b; renderBets(); } };
+    $("bets").appendChild(btn);
+  });
+  function renderBets() { [...$("bets").children].forEach(x => x.classList.toggle("active", Number(x.dataset.bet) === bet)); }
+  renderBets();
+
+  $("pay").innerHTML =
+    "<b>So funktioniert's:</b> 5 oder mehr gleiche Symbole, die sich oben, unten, links oder rechts berühren, gewinnen und verschwinden. " +
+    "Neue Symbole fallen nach, bis nichts mehr gewinnt.<br>" +
+    "<b>Multiplikatoren:</b> Jedes Feld mit einem Gewinn wird markiert (rosa). Gewinnt dort noch einmal eine Gruppe, wird ein Multiplikator ×2 aktiv. " +
+    "Mit jedem weiteren Gewinn auf dem Feld verdoppelt er sich bis ×128 und bleibt bis zum Ende des Spins. " +
+    "Liegen mehrere Multiplikatoren in einer Gewinngruppe, werden sie addiert.<br>" +
+    "<b>Auszahlung</b> = Wert × (Gruppengröße − 4) × Multiplikator:<br>" +
+    SYMBOLS.map((s, i) => s + " ×" + BASE[i].toString().replace(".", ",")).join(" · ");
+
+  async function init() {
+    const { data: { session } } = await db.auth.getSession();
+    if (!session) { $("balance").textContent = "Nicht angemeldet"; $("msg").innerHTML = 'Bitte zuerst im <a href="index.html">Menü</a> anmelden.'; return; }
+    const check = await db.auth.getUser();
+    if (check.error || !check.data.user) { await db.auth.signOut(); $("balance").textContent = "Abgemeldet"; $("msg").innerHTML = 'Anmeldung ungültig. Bitte im <a href="index.html">Menü</a> neu anmelden.'; return; }
+    const { data, error } = await db.from("profiles").select("money").eq("id", session.user.id).maybeSingle();
+    if (error || !data) { $("balance").textContent = "Fehler"; $("msg").textContent = error ? error.message : "Kein Profil gefunden."; return; }
+    loggedIn = true;
+    balance = Number(data.money);
+    $("balance").textContent = fmt(balance);
+    showDelta();
+    $("spin").disabled = false;
+  }
+
+  async function spin() {
+    if (busy || !loggedIn) return;
+    busy = true; $("spin").disabled = true; $("msg").textContent = "Würfle …";
+
+    const { data, error } = await db.rpc("spin_candy", { p_bet: bet });
+    if (error) { $("msg").textContent = "Fehler: " + error.message; busy = false; $("spin").disabled = false; return; }
+
+    let lv = Array(49).fill(0), running = 0;
+    for (const st of data.steps) {
+      draw(st.grid, lv);
+      if (!st.wins.length) break;
+      await sleep(350);
+      const hits = new Set();
+      st.wins.forEach(w => w.cells.forEach(c => hits.add(c - 1)));
+      lv = st.levels;
+      draw(st.grid, lv, hits);
+      running += Number(st.pay);
+      $("msg").innerHTML = 'Gewinn bisher: <span class="plus">' + fmt(running) + '</span>';
+      await sleep(900);
+    }
+
+    balance = Number(data.balance);
+    $("balance").textContent = fmt(balance);
+    showDelta();
+    const net = Number(data.win) - bet;
+    $("msg").innerHTML = data.win > 0
+      ? 'Auszahlung ' + fmt(data.win) + ' <span class="' + cls(net) + '">(' + signed(net) + ')</span>'
+      : 'Leider nichts <span class="minus">(' + signed(-bet) + ')</span>';
+    busy = false; $("spin").disabled = false;
+  }
+
+  $("spin").onclick = spin;
+  init();
+</script>
+</body>
+</html>

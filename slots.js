@@ -25,5 +25,13 @@ const SLOTS = [
     desc: "Selten, aber riesig",
     symbols: ["⚪", "🔵", "🟣", "💍", "🔮", "💠", "💎"],
     accent: "#6fd3ff", bg: "#10284a", bgDark: "#091830"
+  },
+  {
+    id: "candy",
+    name: "Candy Rush",
+    icon: "🍭",
+    desc: "7×7 Feld mit Multiplikatoren",
+    href: "candy.html",
+    accent: "#ff8fc8"
   }
 ];
