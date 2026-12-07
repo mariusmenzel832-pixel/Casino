@@ -5,44 +5,71 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Candy Rush</title>
 <style>
-  :root { --felt:#4a1f57; --felt-dark:#2b1034; --gold:#ff8fc8; --cream:#fdf1f8; --muted:#d3b5cc; }
+  :root { --ink:#5a1a55; --pink:#ff2e93; }
   * { box-sizing: border-box; margin: 0; }
-  body { background: radial-gradient(ellipse at top, var(--felt) 0%, var(--felt-dark) 75%) fixed; color: var(--cream); font-family: Georgia, serif; min-height: 100vh; text-align: center; }
-  header { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 16px 24px; border-bottom: 2px solid var(--gold); font-family: system-ui, sans-serif; }
-  a { color: var(--gold); }
-  .balance { border: 1px solid var(--gold); border-radius: 999px; padding: 8px 18px; color: var(--gold); font-weight: 600; background: rgba(0,0,0,.35); }
-  h1 { color: var(--gold); margin: 24px 0 14px; }
-  .machine { display: inline-block; background: var(--felt-dark); border: 3px solid var(--gold); border-radius: 18px; padding: 14px; max-width: 100%; }
-  .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; width: min(92vw, 460px); }
-  .cell { position: relative; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: clamp(1.4rem, 6.2vw, 2.2rem); background: #f7ecf5; border-radius: 8px; transition: background .3s; }
-  .cell.hit { animation: pop .5s ease; box-shadow: 0 0 0 3px #fff, 0 0 14px 4px var(--gold); z-index: 1; }
-  @keyframes pop { 50% { transform: scale(1.18); } }
-  .lv { position: absolute; top: 1px; right: 2px; font: 700 .65rem system-ui, sans-serif; color: #fff; background: #c2185b; border-radius: 6px; padding: 0 4px; }
-  .bets { margin: 16px 0 12px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font-family: system-ui, sans-serif; }
-  button { font-family: system-ui, sans-serif; font-weight: 600; font-size: 1rem; background: var(--gold); color: #2b1034; border: 0; border-radius: 8px; padding: 10px 18px; cursor: pointer; }
-  button:hover { filter: brightness(1.1); }
-  button:focus-visible { outline: 3px solid var(--cream); outline-offset: 2px; }
-  button:disabled { background: #5a4660; color: var(--muted); cursor: not-allowed; filter: none; }
-  .bets button { background: transparent; color: var(--gold); border: 2px solid var(--gold); }
-  .bets button.active { background: var(--gold); color: #2b1034; }
-  #spin { font-size: 1.3rem; padding: 14px 44px; }
-  #msg { min-height: 2.6em; margin-top: 14px; font-family: system-ui, sans-serif; font-size: 1.1rem; }
-  .plus { color: #4ade80; font-weight: 700; }
-  .minus { color: #ff6b6b; font-weight: 700; }
-  .total { font-family: system-ui, sans-serif; margin-top: 10px; color: var(--muted); }
-  .pay { margin: 24px auto 40px; max-width: 480px; padding: 0 16px; font-family: system-ui, sans-serif; font-size: .88rem; color: var(--muted); line-height: 1.7; text-align: left; }
+  body { min-height: 100vh; color: var(--ink); font-family: "Trebuchet MS", system-ui, sans-serif; text-align: center; overflow-x: hidden;
+    background: linear-gradient(#ffc6e6 0%, #d9c4ff 50%, #a8e4ff 100%) fixed; padding-bottom: 20vh; }
+  .hills { position: fixed; left: 0; right: 0; bottom: 0; height: 32vh; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 60% 100% at 14% 100%, #ff9cc9 60%, transparent 61%),
+      radial-gradient(ellipse 55% 90% at 82% 100%, #8ee6c8 60%, transparent 61%),
+      radial-gradient(ellipse 70% 72% at 48% 100%, #ffd36e 60%, transparent 61%); }
+  .hills::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 18px;
+    background: repeating-linear-gradient(45deg, #fff 0 12px, #ff5fa8 12px 24px); }
+  .deco { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  .deco span { position: absolute; opacity: .5; animation: drift 7s ease-in-out infinite alternate; }
+  @keyframes drift { from { transform: translateY(0) rotate(-14deg); } to { transform: translateY(-28px) rotate(14deg); } }
+  header, h1, .machine, .pay { position: relative; z-index: 1; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 14px 24px;
+    background: rgba(255,255,255,.6); backdrop-filter: blur(6px); border-bottom: 5px solid transparent;
+    border-image: repeating-linear-gradient(45deg, #fff 0 10px, #ff5fa8 10px 20px) 5; }
+  a { color: var(--pink); font-weight: 700; }
+  .balance { background: #fff; border: 3px solid #ff5fa8; border-radius: 999px; padding: 6px 18px; color: var(--pink); font-weight: 800; }
+  h1 { font-size: 2.6rem; font-weight: 900; margin: 22px 0 14px; color: var(--pink); text-shadow: 0 3px 0 #fff, 0 6px 14px rgba(180,30,120,.4); }
+  .machine { display: inline-block; background: rgba(255,255,255,.8); border: 6px solid #ff5fa8; border-radius: 28px; padding: 14px;
+    box-shadow: 0 10px 0 #d6247f, 0 24px 34px rgba(120,20,90,.35); max-width: 100%; }
+  .board { position: relative; width: min(88vw, 460px); aspect-ratio: 1; background: #fff; border-radius: 14px; overflow: hidden; box-shadow: inset 0 0 0 3px #ffb3d6; }
+  .cells { position: absolute; inset: 0; display: grid; grid-template: repeat(7, 1fr) / repeat(7, 1fr); }
+  .cell { position: relative; background: #fff8fc; transition: background .4s; }
+  .cell:nth-child(even) { background: #fdeaf5; }
+  .tiles { position: absolute; inset: 0; pointer-events: none; }
+  .tile { position: absolute; left: 0; top: 0; width: calc(100% / 7); aspect-ratio: 1; display: flex; align-items: center; justify-content: center; will-change: transform; }
+  .tile span { display: block; font-size: clamp(1.5rem, 6.6vw, 2.3rem); filter: drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
+  .tile.glow span { animation: glow .45s ease infinite alternate; }
+  @keyframes glow { to { transform: scale(1.3); filter: drop-shadow(0 0 8px #fff) drop-shadow(0 0 14px #ff5fa8); } }
+  .tile.out span { animation: out .32s ease-in forwards; }
+  @keyframes out { to { transform: scale(0) rotate(170deg); opacity: 0; } }
+  .lv { position: absolute; top: 1px; right: 1px; font: 900 .68rem system-ui, sans-serif; color: #fff; background: #d4145a; border-radius: 7px; padding: 0 4px; animation: bump .4s; }
+  @keyframes bump { 50% { transform: scale(1.7); } }
+  .bets { margin: 16px 0 12px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  button { font: 800 1rem "Trebuchet MS", system-ui, sans-serif; color: #fff; background: linear-gradient(#ff7fbd, #ff2e93); border: 0; border-radius: 999px; padding: 10px 20px; cursor: pointer; box-shadow: 0 4px 0 #b3126a; }
+  button:active { transform: translateY(3px); box-shadow: 0 1px 0 #b3126a; }
+  button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  button:disabled { background: #cdb3c4; box-shadow: 0 4px 0 #a98fa0; cursor: not-allowed; }
+  .bets button { background: #fff; color: var(--pink); border: 3px solid #ff5fa8; box-shadow: none; padding: 6px 16px; }
+  .bets button.active { background: var(--pink); color: #fff; }
+  #spin { font-size: 1.4rem; padding: 14px 48px; }
+  #msg { min-height: 2.6em; margin-top: 14px; font-size: 1.15rem; font-weight: 700; }
+  .plus { color: #12a150; font-weight: 800; }
+  .minus { color: #e0213f; font-weight: 800; }
+  .total { margin-top: 8px; font-weight: 700; }
+  .pay { margin: 26px auto 30px; max-width: 480px; padding: 14px 18px; background: rgba(255,255,255,.75); border-radius: 18px; font-size: .88rem; line-height: 1.7; text-align: left; }
 </style>
 </head>
 <body>
+<div class="hills"></div>
 <header>
   <a href="index.html">← Zurück zum Menü</a>
-  <span><span class="balance" id="balance">…</span> <small style="color:#d3b5cc">v7</small></span>
+  <span><span class="balance" id="balance">…</span> <small>v8</small></span>
 </header>
 
-<h1>🍭 Candy Rush</h1>
+<h1>🍭 Candy Rush 🍬</h1>
 
 <div class="machine">
-  <div class="grid" id="grid"></div>
+  <div class="board">
+    <div class="cells" id="cells"></div>
+    <div class="tiles" id="tiles"></div>
+  </div>
   <div class="bets" id="bets"></div>
   <button id="spin" disabled>Drehen</button>
   <div id="msg" role="status"></div>
@@ -59,40 +86,103 @@
     { auth: { lock: async (name, timeout, fn) => await fn() } }
   );
 
-  // Muss zur Datenbank-Funktion spin_candy passen (Reihenfolge und Werte)
+  // Muss zur Datenbank-Funktion spin_candy passen
   const SYMBOLS = ["🍬", "🍭", "🍪", "🍩", "🧁", "🍰", "🍦"];
   const BASE = [0.24, 0.28, 0.38, 0.52, 0.95, 1.9, 4.8];
   const BETS = [10, 50, 100, 500];
   const START = 10000;
 
   const $ = id => document.getElementById(id);
-  let bet = 10, balance = 0, busy = false, loggedIn = false;
-
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
   const fmt = n => Number(n).toLocaleString("de-DE") + " 💰";
   const signed = n => (n > 0 ? "+" : n < 0 ? "\u2212" : "") + Math.abs(n).toLocaleString("de-DE");
   const cls = n => n > 0 ? "plus" : n < 0 ? "minus" : "";
-  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  let bet = 10, balance = 0, busy = false, loggedIn = false;
 
-  // Feld aufbauen
-  const cells = [];
-  for (let i = 0; i < 49; i++) {
-    const d = document.createElement("div");
-    d.className = "cell";
-    $("grid").appendChild(d);
-    cells.push(d);
+  // Schwebende Süßigkeiten im Hintergrund
+  const deco = document.createElement("div");
+  deco.className = "deco";
+  for (let i = 0; i < 14; i++) {
+    const s = document.createElement("span");
+    s.textContent = SYMBOLS[i % 7];
+    s.style.left = ((i * 7 + 3) % 94) + "%";
+    s.style.top = ((i * 37) % 78) + "%";
+    s.style.fontSize = (1.6 + (i % 3) * 0.8) + "rem";
+    s.style.animationDelay = (-i * 0.9) + "s";
+    deco.appendChild(s);
   }
-  function levelColor(l) { return l === 0 ? "#f7ecf5" : l === 1 ? "#ffd9ea" : l < 8 ? "#ffb0d2" : l < 32 ? "#ff85b8" : "#ff4f9a"; }
-  function draw(grid, lv, hits) {
+  document.body.prepend(deco);
+
+  // Hintergrundfelder (Multiplikatoren)
+  const cells = [];
+  for (let i = 0; i < 49; i++) { const d = document.createElement("div"); d.className = "cell"; $("cells").appendChild(d); cells.push(d); }
+  let prevLv = Array(49).fill(0);
+  const levelColor = l => l === 0 ? "" : l === 1 ? "#ffd0e6" : l < 8 ? "#ffa8cf" : l < 32 ? "#ff7fb9" : "#ff4f9a";
+  function setLevels(lv) {
     for (let i = 0; i < 49; i++) {
-      const c = cells[i];
-      c.innerHTML = "";
-      c.textContent = grid ? SYMBOLS[grid[i] - 1] : SYMBOLS[(i * 3 + Math.floor(i / 7)) % 7];
-      c.style.background = levelColor(lv[i]);
-      c.classList.toggle("hit", !!(hits && hits.has(i)));
-      if (lv[i] >= 2) { const b = document.createElement("span"); b.className = "lv"; b.textContent = "×" + lv[i]; c.appendChild(b); }
+      if (lv[i] === prevLv[i]) continue;
+      cells[i].style.background = levelColor(lv[i]);
+      cells[i].innerHTML = lv[i] >= 2 ? '<span class="lv">×' + lv[i] + '</span>' : "";
+    }
+    prevLv = lv.slice();
+  }
+
+  // Symbole als bewegliche Kacheln
+  const tiles = Array(49).fill(null);
+  const pos = (r, c) => "translate(" + (c * 100) + "%," + (r * 100) + "%)";
+  function makeTile(r, c, sym, fromRow, delay) {
+    const t = document.createElement("div");
+    t.className = "tile";
+    const s = document.createElement("span");
+    s.textContent = SYMBOLS[sym - 1];
+    t.appendChild(s);
+    t.style.transition = "none";
+    t.style.transform = pos(fromRow, c);
+    $("tiles").appendChild(t);
+    if (fromRow !== r) {
+      void t.offsetWidth;
+      t.style.transition = "transform .62s cubic-bezier(.34,1.35,.5,1) " + delay + "ms";
+      t.style.transform = pos(r, c);
+    }
+    tiles[r * 7 + c] = t;
+  }
+  function dropAll(grid) {
+    for (let i = 0; i < 49; i++) {
+      const r = Math.floor(i / 7), c = i % 7;
+      makeTile(r, c, grid[i], r - 8, c * 50 + (6 - r) * 45);
     }
   }
-  draw(null, Array(49).fill(0));
+  async function clearBoard() {
+    let any = false;
+    for (let i = 0; i < 49; i++) {
+      const t = tiles[i];
+      if (!t) continue;
+      any = true;
+      t.style.transition = "transform .5s ease-in " + ((i % 7) * 25) + "ms";
+      t.style.transform = pos(Math.floor(i / 7) + 8, i % 7);
+      tiles[i] = null;
+      setTimeout(() => t.remove(), 750);
+    }
+    if (any) await sleep(500);
+  }
+  function tumble(hits, nextGrid) {
+    for (let c = 0; c < 7; c++) {
+      let w = 6;
+      for (let r = 6; r >= 0; r--) {
+        const t = tiles[r * 7 + c];
+        if (!t) continue;
+        tiles[r * 7 + c] = null;
+        tiles[w * 7 + c] = t;
+        t.style.transition = "transform .55s cubic-bezier(.34,1.3,.5,1) " + (c * 30) + "ms";
+        t.style.transform = pos(w, c);
+        w--;
+      }
+      for (let r = w; r >= 0; r--) makeTile(r, c, nextGrid[r * 7 + c], r - (w + 1), c * 30);
+    }
+  }
+
+  // Startbild
+  for (let i = 0; i < 49; i++) makeTile(Math.floor(i / 7), i % 7, ((i * 3 + Math.floor(i / 7)) % 7) + 1, Math.floor(i / 7), 0);
 
   function showDelta() {
     const d = balance - START;
@@ -110,13 +200,10 @@
   renderBets();
 
   $("pay").innerHTML =
-    "<b>So funktioniert's:</b> 5 oder mehr gleiche Symbole, die sich oben, unten, links oder rechts berühren, gewinnen und verschwinden. " +
-    "Neue Symbole fallen nach, bis nichts mehr gewinnt.<br>" +
-    "<b>Multiplikatoren:</b> Jedes Feld mit einem Gewinn wird markiert (rosa). Gewinnt dort noch einmal eine Gruppe, wird ein Multiplikator ×2 aktiv. " +
-    "Mit jedem weiteren Gewinn auf dem Feld verdoppelt er sich bis ×128 und bleibt bis zum Ende des Spins. " +
-    "Liegen mehrere Multiplikatoren in einer Gewinngruppe, werden sie addiert.<br>" +
+    "<b>So funktioniert's:</b> 5 oder mehr gleiche Symbole, die sich oben, unten, links oder rechts berühren, gewinnen und platzen. Neue Symbole fallen nach, bis nichts mehr gewinnt.<br>" +
+    "<b>Multiplikatoren:</b> Jedes Feld mit einem Gewinn wird rosa markiert. Gewinnt dort noch einmal eine Gruppe, wird ein ×2 aktiv und verdoppelt sich mit jedem weiteren Gewinn bis ×128. Mehrere Multiplikatoren in einer Gruppe werden addiert.<br>" +
     "<b>Auszahlung</b> = Wert × (Gruppengröße − 4) × Multiplikator:<br>" +
-    SYMBOLS.map((s, i) => s + " ×" + BASE[i].toString().replace(".", ",")).join(" · ");
+    SYMBOLS.map((s, i) => s + " ×" + String(BASE[i]).replace(".", ",")).join(" · ");
 
   async function init() {
     const { data: { session } } = await db.auth.getSession();
@@ -134,23 +221,34 @@
 
   async function spin() {
     if (busy || !loggedIn) return;
-    busy = true; $("spin").disabled = true; $("msg").textContent = "Würfle …";
+    busy = true; $("spin").disabled = true; $("msg").textContent = "";
 
     const { data, error } = await db.rpc("spin_candy", { p_bet: bet });
     if (error) { $("msg").textContent = "Fehler: " + error.message; busy = false; $("spin").disabled = false; return; }
+    const steps = data.steps;
 
-    let lv = Array(49).fill(0), running = 0;
-    for (const st of data.steps) {
-      draw(st.grid, lv);
-      if (!st.wins.length) break;
-      await sleep(350);
+    await clearBoard();
+    setLevels(Array(49).fill(0));
+    dropAll(steps[0].grid);
+    await sleep(1350);
+
+    let running = 0;
+    for (let i = 0; i < steps.length; i++) {
+      const st = steps[i];
+      const next = steps[i + 1];
+      if (!st.wins.length || !next) break;
       const hits = new Set();
       st.wins.forEach(w => w.cells.forEach(c => hits.add(c - 1)));
-      lv = st.levels;
-      draw(st.grid, lv, hits);
+      hits.forEach(h => tiles[h].classList.add("glow"));
+      setLevels(st.levels);
       running += Number(st.pay);
       $("msg").innerHTML = 'Gewinn bisher: <span class="plus">' + fmt(running) + '</span>';
-      await sleep(900);
+      await sleep(850);
+      hits.forEach(h => { tiles[h].classList.remove("glow"); tiles[h].classList.add("out"); });
+      await sleep(340);
+      hits.forEach(h => { tiles[h].remove(); tiles[h] = null; });
+      tumble(hits, next.grid);
+      await sleep(950);
     }
 
     balance = Number(data.balance);

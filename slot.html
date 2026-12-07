@@ -5,45 +5,73 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Slot</title>
 <style>
-  :root { --felt:#0d3b2e; --felt-dark:#082a21; --gold:#e8b64a; --cream:#f5ecd7; --muted:#a9b9b2; }
+  :root { --felt:#0d3b2e; --felt-dark:#082a21; --gold:#e8b64a; --cream:#f5ecd7; --muted:#b9c7c0; }
   * { box-sizing: border-box; margin: 0; }
-  body { background: radial-gradient(ellipse at top, var(--felt) 0%, var(--felt-dark) 70%) fixed; color: var(--cream); font-family: Georgia, serif; min-height: 100vh; text-align: center; }
-  header { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 16px 24px; border-bottom: 2px solid var(--gold); font-family: system-ui, sans-serif; }
+  body { background: radial-gradient(ellipse at top, var(--felt) 0%, var(--felt-dark) 75%) fixed; color: var(--cream); font-family: Georgia, serif; min-height: 100vh; text-align: center; overflow-x: hidden; padding-bottom: 40px; }
+  /* Welten */
+  .scene, .deco { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  .deco span { position: absolute; opacity: .3; animation: drift 7s ease-in-out infinite alternate; }
+  @keyframes drift { from { transform: translateY(0) rotate(-12deg); } to { transform: translateY(-26px) rotate(12deg); } }
+  body[data-scene=fruit] { background: radial-gradient(circle at 50% -10%, #20805c 0%, #0b3a2c 55%, #06201a 100%) fixed; }
+  body[data-scene=pharaoh] { background: linear-gradient(#ff9e5a 0%, #ffd38a 45%, #f3b862 70%, #c98a3d 100%) fixed; }
+  body[data-scene=pharaoh] .scene::before { content: ""; position: absolute; left: 50%; top: 8vh; width: 160px; height: 160px; margin-left: -80px; border-radius: 50%;
+    background: radial-gradient(circle, #fff6c9 0 35%, #ffd45a 60%, rgba(255,200,80,0) 72%); }
+  body[data-scene=pharaoh] .scene i { position: absolute; bottom: 9vh; background: linear-gradient(90deg, #b9742f 50%, #8d5524 50%); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+  body[data-scene=pharaoh] .scene i:nth-child(1) { left: 4%; width: 34vw; height: 26vh; }
+  body[data-scene=pharaoh] .scene i:nth-child(2) { left: 32%; width: 22vw; height: 17vh; }
+  body[data-scene=pharaoh] .scene i:nth-child(3) { right: 3%; width: 30vw; height: 22vh; }
+  body[data-scene=pharaoh] .scene::after { content: ""; position: absolute; left: -10%; right: -10%; bottom: -8vh; height: 22vh; background: #e8b05a; border-radius: 50% 50% 0 0; box-shadow: 0 -14px 0 #f3c874; }
+  body[data-scene=diamond] { background: radial-gradient(circle at 50% 0%, #1f5599 0%, #0b2347 50%, #050d1f 100%) fixed; }
+  body[data-scene=diamond] .scene i { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #c7eeff; box-shadow: 0 0 6px 2px rgba(150,220,255,.8); animation: twinkle 2.4s ease-in-out infinite; }
+  @keyframes twinkle { 50% { opacity: .15; transform: scale(.5); } }
+  header, h1, .machine, .pay { position: relative; z-index: 1; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 14px 24px; background: rgba(0,0,0,.5); backdrop-filter: blur(6px); border-bottom: 2px solid var(--gold); font-family: system-ui, sans-serif; }
   a { color: var(--gold); }
-  .balance { border: 1px solid var(--gold); border-radius: 999px; padding: 8px 18px; color: var(--gold); font-weight: 600; background: rgba(0,0,0,.35); }
-  h1 { color: var(--gold); margin: 28px 0 18px; }
-  .machine { display: inline-block; background: var(--felt-dark); border: 3px solid var(--gold); border-radius: 18px; padding: 24px; }
-  .reels { display: flex; gap: 12px; justify-content: center; }
-  .reel { width: 92px; height: 110px; display: flex; align-items: center; justify-content: center; font-size: 3.4rem; background: var(--cream); border-radius: 10px; box-shadow: inset 0 4px 10px rgba(0,0,0,.35); }
-  .reel.spinning { filter: blur(1.5px); }
-  .bets { margin: 22px 0 14px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font-family: system-ui, sans-serif; }
-  button { font-family: system-ui, sans-serif; font-weight: 600; font-size: 1rem; background: var(--gold); color: #1d1405; border: 0; border-radius: 8px; padding: 10px 18px; cursor: pointer; }
-  button:hover { filter: brightness(1.1); }
+  .balance { border: 1px solid var(--gold); border-radius: 999px; padding: 8px 18px; color: var(--gold); font-weight: 600; background: rgba(0,0,0,.4); }
+  h1 { font-size: 2.5rem; margin: 26px 0 16px; color: #fff; text-shadow: 0 0 18px var(--gold), 0 3px 0 rgba(0,0,0,.6); }
+  /* Automat */
+  .machine { display: inline-block; background: linear-gradient(#1b1b1f, var(--felt-dark)); border: 4px solid var(--gold); border-radius: 22px; padding: 16px 22px 24px; box-shadow: 0 0 30px rgba(0,0,0,.5), 0 0 24px -4px var(--gold); max-width: 100%; }
+  .lights { display: flex; justify-content: space-between; margin-bottom: 14px; }
+  .lights i { width: 10px; height: 10px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 9px var(--gold); animation: blink 1s infinite; }
+  .lights i:nth-child(even) { animation-delay: -.5s; }
+  @keyframes blink { 50% { opacity: .2; } }
+  .reels { position: relative; display: flex; gap: 10px; justify-content: center; padding: 10px; background: #0a0a0c; border-radius: 14px; }
+  .reel { width: 96px; height: 112px; overflow: hidden; border-radius: 8px; background: linear-gradient(#d9ceb6, #fff9ea 28%, #fff9ea 72%, #d9ceb6); box-shadow: inset 0 8px 14px rgba(0,0,0,.45), inset 0 -8px 14px rgba(0,0,0,.45); }
+  .reel.fast .strip { filter: blur(2.2px); }
+  .sym { height: 112px; display: flex; align-items: center; justify-content: center; font-size: 3.5rem; }
+  .payline { position: absolute; left: 4px; right: 4px; top: 50%; height: 3px; background: rgba(255,50,50,.7); box-shadow: 0 0 8px rgba(255,50,50,.9); pointer-events: none; }
+  .bets { margin: 20px 0 14px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font-family: system-ui, sans-serif; }
+  button { font-family: system-ui, sans-serif; font-weight: 700; font-size: 1rem; background: linear-gradient(var(--gold), color-mix(in srgb, var(--gold) 70%, #000)); color: #1d1405; border: 0; border-radius: 10px; padding: 10px 18px; cursor: pointer; box-shadow: 0 4px 0 rgba(0,0,0,.45); }
+  button:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.45); }
   button:focus-visible { outline: 3px solid var(--cream); outline-offset: 2px; }
-  button:disabled { background: #44505a; color: var(--muted); cursor: not-allowed; filter: none; }
-  .bets button { background: transparent; color: var(--gold); border: 2px solid var(--gold); }
+  button:disabled { background: #44505a; color: var(--muted); cursor: not-allowed; box-shadow: none; }
+  .bets button { background: transparent; color: var(--gold); border: 2px solid var(--gold); box-shadow: none; }
   .bets button.active { background: var(--gold); color: #1d1405; }
-  #spin { font-size: 1.3rem; padding: 14px 44px; }
-  #msg { min-height: 2.6em; margin-top: 16px; font-family: system-ui, sans-serif; font-size: 1.1rem; }
+  #spin { font-size: 1.35rem; padding: 14px 50px; }
+  #msg { min-height: 2.6em; margin-top: 16px; font-family: system-ui, sans-serif; font-size: 1.15rem; }
   .plus { color: #4ade80; font-weight: 700; }
   .minus { color: #ff6b6b; font-weight: 700; }
-  .total { font-family: system-ui, sans-serif; margin-top: 14px; color: var(--muted); }
-  .pay { margin: 28px auto 40px; max-width: 460px; font-family: system-ui, sans-serif; font-size: .9rem; color: var(--muted); line-height: 1.8; }
+  .total { font-family: system-ui, sans-serif; margin-top: 10px; color: var(--muted); }
+  .pay { margin: 28px auto 20px; max-width: 480px; padding: 14px 18px; background: rgba(0,0,0,.55); border-radius: 14px; font-family: system-ui, sans-serif; font-size: .9rem; color: var(--cream); line-height: 1.8; }
 </style>
 </head>
 <body>
+<div class="scene" id="scene"></div>
+<div class="deco" id="deco"></div>
 <header>
   <a href="index.html">← Zurück zum Menü</a>
-  <span><span class="balance" id="balance">…</span> <small style="color:#a9b9b2">v6</small></span>
+  <span><span class="balance" id="balance">…</span> <small style="color:#b9c7c0">v8</small></span>
 </header>
 
 <h1 id="title">…</h1>
 
 <div class="machine">
+  <div class="lights" id="lights"></div>
   <div class="reels">
-    <div class="reel" id="r0">❔</div>
-    <div class="reel" id="r1">❔</div>
-    <div class="reel" id="r2">❔</div>
+    <div class="reel" id="r0"><div class="strip"></div></div>
+    <div class="reel" id="r1"><div class="strip"></div></div>
+    <div class="reel" id="r2"><div class="strip"></div></div>
+    <div class="payline"></div>
   </div>
   <div class="bets" id="bets"></div>
   <button id="spin" disabled>Drehen</button>
@@ -79,13 +107,59 @@
     $("delta").textContent = signed(d) + " 💰";
   }
 
+  // ---- Walzen ----
+  const rnd = () => slot.symbols[Math.floor(Math.random() * slot.symbols.length)];
+  function addSym(strip, t) { const d = document.createElement("div"); d.className = "sym"; d.textContent = t; strip.appendChild(d); }
+  function setReel(i, t) { const s = $("r" + i).firstChild; s.innerHTML = ""; s.style.transition = "none"; s.style.transform = "translateY(0)"; addSym(s, t); }
+  function spinReel(i, finalSym, dur) {
+    return new Promise(res => {
+      const reel = $("r" + i), strip = reel.firstChild, h = reel.clientHeight;
+      const n = 16 + i * 7;
+      const cur = strip.firstChild ? strip.firstChild.textContent : rnd();
+      strip.innerHTML = "";
+      addSym(strip, cur);
+      for (let k = 0; k < n - 1; k++) addSym(strip, rnd());
+      addSym(strip, finalSym);
+      strip.style.transition = "none";
+      strip.style.transform = "translateY(0)";
+      void strip.offsetWidth;
+      reel.classList.add("fast");
+      strip.style.transition = "transform " + dur + "ms cubic-bezier(.2,.75,.25,1)";
+      strip.style.transform = "translateY(-" + (n * h) + "px)";
+      setTimeout(() => reel.classList.remove("fast"), dur * 0.7);
+      setTimeout(() => { setReel(i, finalSym); res(); }, dur + 40);
+    });
+  }
+
+  // ---- Aufbau ----
+  function buildWorld() {
+    document.body.dataset.scene = slot.id;
+    const sc = $("scene");
+    const count = slot.id === "pharaoh" ? 3 : slot.id === "diamond" ? 40 : 0;
+    for (let i = 0; i < count; i++) {
+      const e = document.createElement("i");
+      if (slot.id === "diamond") { e.style.left = ((i * 53) % 97) + "%"; e.style.top = ((i * 29) % 90) + "%"; e.style.animationDelay = (-(i % 7) * 0.4) + "s"; }
+      sc.appendChild(e);
+    }
+    for (let i = 0; i < 14; i++) {
+      const s = document.createElement("span");
+      s.textContent = slot.symbols[i % 7];
+      s.style.left = ((i * 7 + 3) % 94) + "%";
+      s.style.top = ((i * 37) % 78) + "%";
+      s.style.fontSize = (1.6 + (i % 3) * 0.8) + "rem";
+      s.style.animationDelay = (-i * 0.9) + "s";
+      $("deco").appendChild(s);
+    }
+    for (let i = 0; i < 12; i++) $("lights").appendChild(document.createElement("i"));
+  }
+
   function renderBets() {
     $("bets").innerHTML = "";
     cfg.bets.forEach(b => {
       const btn = document.createElement("button");
       btn.textContent = b;
       btn.className = b === bet ? "active" : "";
-      btn.onclick = () => { bet = b; renderBets(); };
+      btn.onclick = () => { if (!busy) { bet = b; renderBets(); } };
       $("bets").appendChild(btn);
     });
   }
@@ -109,37 +183,22 @@
     root.setProperty("--felt-dark", slot.bgDark);
     document.title = slot.name;
     $("title").textContent = slot.icon + " " + slot.name;
-    for (let i = 0; i < 3; i++) $("r" + i).textContent = slot.symbols[i];
+    buildWorld();
+    for (let i = 0; i < 3; i++) setReel(i, slot.symbols[i]);
 
     const c = await db.from("slots").select("*").eq("id", slot.id).maybeSingle();
-    if (c.error || !c.data) {
-      $("msg").textContent = "Dieser Slot ist noch nicht in der Datenbank eingetragen.";
-      return;
-    }
+    if (c.error || !c.data) { $("msg").textContent = "Dieser Slot ist noch nicht in der Datenbank eingetragen."; return; }
     cfg = c.data;
     bet = cfg.bets[0];
     renderBets();
     renderPayTable();
 
     const { data: { session } } = await db.auth.getSession();
-    if (!session) {
-      $("balance").textContent = "Nicht angemeldet";
-      $("msg").innerHTML = 'Bitte zuerst im <a href="index.html">Menü</a> anmelden.';
-      return;
-    }
+    if (!session) { $("balance").textContent = "Nicht angemeldet"; $("msg").innerHTML = 'Bitte zuerst im <a href="index.html">Menü</a> anmelden.'; return; }
     const check = await db.auth.getUser();
-    if (check.error || !check.data.user) {
-      await db.auth.signOut();
-      $("balance").textContent = "Abgemeldet";
-      $("msg").innerHTML = 'Deine Anmeldung ist ungültig. Bitte im <a href="index.html">Menü</a> neu anmelden.';
-      return;
-    }
+    if (check.error || !check.data.user) { await db.auth.signOut(); $("balance").textContent = "Abgemeldet"; $("msg").innerHTML = 'Anmeldung ungültig. Bitte im <a href="index.html">Menü</a> neu anmelden.'; return; }
     const { data, error } = await db.from("profiles").select("money").eq("id", session.user.id).maybeSingle();
-    if (error || !data) {
-      $("balance").textContent = "Fehler";
-      $("msg").textContent = error ? "Guthaben konnte nicht geladen werden: " + error.message : "Kein Profil für " + session.user.email + " gefunden.";
-      return;
-    }
+    if (error || !data) { $("balance").textContent = "Fehler"; $("msg").textContent = error ? error.message : "Kein Profil gefunden."; return; }
     loggedIn = true;
     balance = Number(data.money);
     $("balance").textContent = fmt(balance);
@@ -149,32 +208,12 @@
 
   async function spin() {
     if (busy || !loggedIn) return;
-    busy = true;
-    $("spin").disabled = true;
-    $("msg").textContent = "";
-
-    const reels = [0, 1, 2].map(i => $("r" + i));
-    reels.forEach(r => r.classList.add("spinning"));
-    const timer = setInterval(() => {
-      reels.forEach(r => { if (r.classList.contains("spinning")) r.textContent = slot.symbols[Math.floor(Math.random() * slot.symbols.length)]; });
-    }, 70);
+    busy = true; $("spin").disabled = true; $("msg").textContent = "";
 
     const { data, error } = await db.rpc("spin_slot", { p_slot: slot.id, p_bet: bet });
+    if (error) { $("msg").textContent = "Fehler: " + error.message; busy = false; $("spin").disabled = false; return; }
 
-    if (error) {
-      clearInterval(timer);
-      reels.forEach(r => r.classList.remove("spinning"));
-      $("msg").textContent = "Fehler: " + error.message;
-      busy = false; $("spin").disabled = false;
-      return;
-    }
-
-    for (let i = 0; i < 3; i++) {
-      await sleep(500);
-      reels[i].classList.remove("spinning");
-      reels[i].textContent = slot.symbols[data.reels[i] - 1];
-    }
-    clearInterval(timer);
+    await Promise.all([0, 1, 2].map(i => spinReel(i, slot.symbols[data.reels[i] - 1], 1000 + i * 550)));
 
     balance = Number(data.balance);
     $("balance").textContent = fmt(balance);
@@ -183,8 +222,7 @@
     $("msg").innerHTML = data.win > 0
       ? 'Auszahlung ' + fmt(data.win) + ' <span class="' + cls(net) + '">(' + signed(net) + ')</span>'
       : 'Leider nichts <span class="minus">(' + signed(-bet) + ')</span>';
-    busy = false;
-    $("spin").disabled = false;
+    busy = false; $("spin").disabled = false;
   }
 
   $("spin").onclick = spin;
