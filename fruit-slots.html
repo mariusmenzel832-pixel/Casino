@@ -33,7 +33,7 @@
 <header>
   <a href="index.html">← Zurück zum Menü</a>
   <span class="balance" id="balance">…</span>
-  <small style="color:#9db8ac">v3</small>
+  <small style="color:#9db8ac">v4</small>
 </header>
 
 <h1>🎰 Fruit Slots</h1>
@@ -92,11 +92,20 @@
       $("spin").disabled = true;
       return;
     }
+    const check = await db.auth.getUser();
+    if (check.error || !check.data.user) {
+      await db.auth.signOut();
+      loggedIn = false;
+      $("balance").textContent = "Abgemeldet";
+      $("msg").innerHTML = 'Deine Anmeldung ist ungültig. Bitte im <a href="index.html">Menü</a> neu anmelden.';
+      $("spin").disabled = true;
+      return;
+    }
     loggedIn = true;
     const { data, error } = await db.from("profiles").select("money").eq("id", session.user.id).maybeSingle();
     if (error || !data) {
       $("balance").textContent = "Fehler";
-      $("msg").textContent = error ? "Guthaben konnte nicht geladen werden: " + error.message : "Für dieses Konto gibt es kein Profil.";
+      $("msg").textContent = error ? "Guthaben konnte nicht geladen werden: " + error.message : "Kein Profil für " + session.user.email + " gefunden.";
       $("spin").disabled = true;
       return;
     }
