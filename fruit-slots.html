@@ -92,9 +92,16 @@
       return;
     }
     loggedIn = true;
-    const { data } = await db.from("profiles").select("money").eq("id", session.user.id).single();
-    balance = data ? Number(data.money) : 0;
+    const { data, error } = await db.from("profiles").select("money").eq("id", session.user.id).maybeSingle();
+    if (error || !data) {
+      $("balance").textContent = "Fehler";
+      $("msg").textContent = error ? "Guthaben konnte nicht geladen werden: " + error.message : "Für dieses Konto gibt es kein Profil.";
+      $("spin").disabled = true;
+      return;
+    }
+    balance = Number(data.money);
     $("balance").textContent = fmt(balance);
+    if (balance < 10) $("msg").textContent = "Dein Guthaben ist zu niedrig zum Spielen.";
   }
 
   async function spin() {
