@@ -19,7 +19,7 @@
   .deco { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
   .deco span { position: absolute; opacity: .5; animation: drift 7s ease-in-out infinite alternate; }
   @keyframes drift { from { transform: translateY(0) rotate(-14deg); } to { transform: translateY(-28px) rotate(14deg); } }
-  header, h1, .machine, .pay { position: relative; z-index: 1; }
+  header, h1, .machine, .pay, .stage { position: relative; z-index: 1; }
   header { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 14px 24px;
     background: rgba(255,255,255,.6); backdrop-filter: blur(6px); border-bottom: 5px solid transparent;
     border-image: repeating-linear-gradient(45deg, #fff 0 10px, #ff5fa8 10px 20px) 5; }
@@ -53,6 +53,25 @@
   .plus { color: #12a150; font-weight: 800; }
   .minus { color: #e0213f; font-weight: 800; }
   .total { margin-top: 8px; font-weight: 700; }
+  .stage { position: relative; z-index: 1; display: flex; gap: 22px; justify-content: center; align-items: flex-start; flex-wrap: wrap; padding: 0 12px; }
+  .legend { width: 270px; text-align: left; background: rgba(255,255,255,.88); border: 5px solid #ff5fa8; border-radius: 22px; padding: 16px 18px; box-shadow: 0 8px 0 #d6247f, 0 18px 28px rgba(120,20,90,.3); font-size: .9rem; line-height: 1.5; }
+  .legend h3 { font-size: 1.05rem; color: var(--pink); margin-bottom: 8px; }
+  .scatter-card { display: flex; gap: 12px; align-items: center; background: linear-gradient(135deg, #fff2a8, #ffd1ea); border: 3px dashed #ff5fa8; border-radius: 16px; padding: 10px 12px; margin-bottom: 12px; }
+  .scatter-card .big { font-size: 3rem; animation: bob 1.8s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(-6px) rotate(8deg); } }
+  .maxwin { margin: 12px 0; padding: 10px 12px; text-align: center; border-radius: 14px; color: #fff; background: linear-gradient(135deg, #ff2e93, #ff8a3d); font-weight: 900; }
+  .maxwin small { display: block; font-weight: 700; opacity: .9; }
+  .legend ul { margin: 6px 0 0 18px; padding: 0; }
+  .legend .tbl { margin-top: 8px; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-weight: 700; }
+  .fsbar { display: none; margin-bottom: 10px; padding: 8px 14px; border-radius: 999px; font-weight: 900; color: #fff; background: linear-gradient(135deg, #8b3dff, #ff2e93); box-shadow: 0 4px 0 #5a1a9e; }
+  .fsbar.on { display: block; }
+  .overlay { position: absolute; inset: 0; z-index: 5; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; background: rgba(90,20,110,.78); color: #fff; font-weight: 900; text-shadow: 0 3px 0 #b3126a; }
+  .overlay.on { display: flex; animation: fade .3s; }
+  .overlay .huge { font-size: 4rem; animation: bob 1s ease-in-out infinite; }
+  .overlay .txt { font-size: 1.9rem; }
+  .overlay .sub { font-size: 1rem; font-weight: 700; }
+  @keyframes fade { from { opacity: 0; } }
+  body.bonus { background: linear-gradient(#b48cff 0%, #ff7fc0 55%, #ffb36b 100%) fixed; }
   .pay { margin: 26px auto 30px; max-width: 480px; padding: 14px 18px; background: rgba(255,255,255,.75); border-radius: 18px; font-size: .88rem; line-height: 1.7; text-align: left; }
 </style>
 </head>
@@ -60,20 +79,40 @@
 <div class="hills"></div>
 <header>
   <a href="index.html">← Zurück zum Menü</a>
-  <span><span class="balance" id="balance">…</span> <small>v8</small></span>
+  <span><span class="balance" id="balance">…</span> <small>v9</small></span>
 </header>
 
 <h1>🍭 Candy Rush 🍬</h1>
 
-<div class="machine">
-  <div class="board">
-    <div class="cells" id="cells"></div>
-    <div class="tiles" id="tiles"></div>
+<div class="stage">
+  <div class="machine">
+    <div class="fsbar" id="fsbar"></div>
+    <div class="board">
+      <div class="cells" id="cells"></div>
+      <div class="tiles" id="tiles"></div>
+      <div class="overlay" id="overlay"></div>
+    </div>
+    <div class="bets" id="bets"></div>
+    <button id="spin" disabled>Drehen</button>
+    <div id="msg" role="status"></div>
+    <div class="total">Gesamtbilanz: <span id="delta">…</span></div>
   </div>
-  <div class="bets" id="bets"></div>
-  <button id="spin" disabled>Drehen</button>
-  <div id="msg" role="status"></div>
-  <div class="total">Gesamtbilanz: <span id="delta">…</span></div>
+
+  <aside class="legend">
+    <div class="scatter-card">
+      <span class="big">🎁</span>
+      <div><b>Freispiel-Symbol</b><br>3 oder mehr 🎁 irgendwo im Feld = <b>10 Freispiele</b></div>
+    </div>
+    <div class="maxwin">MAX WIN 5.000×<small id="maxamount"></small></div>
+    <h3>Freispiele</h3>
+    <ul>
+      <li>Multiplikatoren bleiben bis zum Ende aller Freispiele stehen</li>
+      <li>3 oder mehr 🎁 im Bonus = 5 Freispiele extra</li>
+    </ul>
+    <h3 style="margin-top:12px">Gewinntabelle</h3>
+    <div class="tbl" id="tbl"></div>
+    <p style="margin-top:10px;font-size:.8rem">Auszahlung = Wert × (Gruppengröße − 4) × Multiplikator. Gruppen ab 5 gleichen Symbolen.</p>
+  </aside>
 </div>
 
 <div class="pay" id="pay"></div>
@@ -87,8 +126,8 @@
   );
 
   // Muss zur Datenbank-Funktion spin_candy passen
-  const SYMBOLS = ["🍬", "🍭", "🍪", "🍩", "🧁", "🍰", "🍦"];
-  const BASE = [0.24, 0.28, 0.38, 0.52, 0.95, 1.9, 4.8];
+  const SYMBOLS = ["🍬", "🍭", "🍪", "🍩", "🧁", "🍰", "🍦", "🎁"];
+  const BASE = [0.19, 0.22, 0.3, 0.42, 0.75, 1.5, 3.8];
   const BETS = [10, 50, 100, 500];
   const START = 10000;
 
@@ -193,17 +232,21 @@
   BETS.forEach(b => {
     const btn = document.createElement("button");
     btn.textContent = b; btn.dataset.bet = b;
-    btn.onclick = () => { if (!busy) { bet = b; renderBets(); } };
+    btn.onclick = () => { if (!busy) { bet = b; renderBets(); renderLegend(); } };
     $("bets").appendChild(btn);
   });
   function renderBets() { [...$("bets").children].forEach(x => x.classList.toggle("active", Number(x.dataset.bet) === bet)); }
   renderBets();
 
+  function renderLegend() {
+    $("maxamount").textContent = "= " + fmt(5000 * bet) + " bei " + bet + " Einsatz";
+    $("tbl").innerHTML = SYMBOLS.slice(0, 7).map((sym, i) =>
+      "<span>" + sym + " Wert</span><span>×" + String(BASE[i]).replace(".", ",") + "</span>").join("");
+  }
+  renderLegend();
   $("pay").innerHTML =
     "<b>So funktioniert's:</b> 5 oder mehr gleiche Symbole, die sich oben, unten, links oder rechts berühren, gewinnen und platzen. Neue Symbole fallen nach, bis nichts mehr gewinnt.<br>" +
-    "<b>Multiplikatoren:</b> Jedes Feld mit einem Gewinn wird rosa markiert. Gewinnt dort noch einmal eine Gruppe, wird ein ×2 aktiv und verdoppelt sich mit jedem weiteren Gewinn bis ×128. Mehrere Multiplikatoren in einer Gruppe werden addiert.<br>" +
-    "<b>Auszahlung</b> = Wert × (Gruppengröße − 4) × Multiplikator:<br>" +
-    SYMBOLS.map((s, i) => s + " ×" + String(BASE[i]).replace(".", ",")).join(" · ");
+    "<b>Multiplikatoren:</b> Jedes Feld mit einem Gewinn wird rosa markiert. Gewinnt dort noch einmal eine Gruppe, wird ein ×2 aktiv und verdoppelt sich mit jedem weiteren Gewinn bis ×128. Mehrere Multiplikatoren in einer Gruppe werden addiert.";
 
   async function init() {
     const { data: { session } } = await db.auth.getSession();
@@ -219,20 +262,14 @@
     $("spin").disabled = false;
   }
 
-  async function spin() {
-    if (busy || !loggedIn) return;
-    busy = true; $("spin").disabled = true; $("msg").textContent = "";
+  async function banner(big, txt, sub, ms) {
+    $("overlay").innerHTML = '<div class="huge">' + big + '</div><div class="txt">' + txt + '</div><div class="sub">' + sub + '</div>';
+    $("overlay").classList.add("on");
+    await sleep(ms);
+    $("overlay").classList.remove("on");
+  }
 
-    const { data, error } = await db.rpc("spin_candy", { p_bet: bet });
-    if (error) { $("msg").textContent = "Fehler: " + error.message; busy = false; $("spin").disabled = false; return; }
-    const steps = data.steps;
-
-    await clearBoard();
-    setLevels(Array(49).fill(0));
-    dropAll(steps[0].grid);
-    await sleep(1350);
-
-    let running = 0;
+  async function playSteps(steps, state) {
     for (let i = 0; i < steps.length; i++) {
       const st = steps[i];
       const next = steps[i + 1];
@@ -241,22 +278,72 @@
       st.wins.forEach(w => w.cells.forEach(c => hits.add(c - 1)));
       hits.forEach(h => tiles[h].classList.add("glow"));
       setLevels(st.levels);
-      running += Number(st.pay);
-      $("msg").innerHTML = 'Gewinn bisher: <span class="plus">' + fmt(running) + '</span>';
-      await sleep(850);
+      state.running += Number(st.pay);
+      $("msg").innerHTML = (state.prefix || "") + 'Gewinn bisher: <span class="plus">' + fmt(state.running) + '</span>';
+      await sleep(state.free ? 650 : 850);
       hits.forEach(h => { tiles[h].classList.remove("glow"); tiles[h].classList.add("out"); });
       await sleep(340);
       hits.forEach(h => { tiles[h].remove(); tiles[h] = null; });
       tumble(hits, next.grid);
-      await sleep(950);
+      await sleep(state.free ? 800 : 950);
+    }
+  }
+
+  async function spin() {
+    if (busy || !loggedIn) return;
+    busy = true; $("spin").disabled = true; $("msg").textContent = "";
+
+    const { data, error } = await db.rpc("spin_candy", { p_bet: bet });
+    if (error) { $("msg").textContent = "Fehler: " + error.message; busy = false; $("spin").disabled = false; return; }
+
+    const rounds = data.rounds;
+    const totalFree = rounds.filter(r => r.free).length;
+    const state = { running: 0, free: false, prefix: "" };
+    let freeNo = 0;
+
+    for (let ri = 0; ri < rounds.length; ri++) {
+      const rd = rounds[ri];
+      const first = rd.steps[0];
+      const firstFree = rd.free && !rounds[ri - 1].free;
+
+      if (firstFree) {
+        document.body.classList.add("bonus");
+        $("fsbar").classList.add("on");
+      }
+      if (rd.free) {
+        freeNo++;
+        state.free = true;
+        $("fsbar").textContent = "🎁 Freispiel " + freeNo + " von " + totalFree;
+        state.prefix = "Bonus · ";
+      }
+
+      await clearBoard();
+      if (!rd.free || firstFree) setLevels(Array(49).fill(0));
+      dropAll(first.grid);
+      await sleep(state.free ? 1100 : 1350);
+
+      // Geschenke leuchten lassen
+      if (rd.scatters >= 3) {
+        first.grid.forEach((v, i) => { if (v === 8 && tiles[i]) tiles[i].classList.add("glow"); });
+        await sleep(900);
+        first.grid.forEach((v, i) => { if (v === 8 && tiles[i]) tiles[i].classList.remove("glow"); });
+        if (!rd.free) await banner("🎁🎁🎁", "10 FREISPIELE!", "Multiplikatoren bleiben im Bonus stehen", 2300);
+        else await banner("🎁", "+5 FREISPIELE!", "Noch mehr Süßes", 1700);
+      }
+
+      await playSteps(rd.steps, state);
     }
 
+    document.body.classList.remove("bonus");
+    $("fsbar").classList.remove("on");
     balance = Number(data.balance);
     $("balance").textContent = fmt(balance);
     showDelta();
     const net = Number(data.win) - bet;
+    let capped = "";
+    if (Number(data.win) >= 5000 * bet) capped = " 🏆 MAX WIN!";
     $("msg").innerHTML = data.win > 0
-      ? 'Auszahlung ' + fmt(data.win) + ' <span class="' + cls(net) + '">(' + signed(net) + ')</span>'
+      ? 'Auszahlung ' + fmt(data.win) + ' <span class="' + cls(net) + '">(' + signed(net) + ')</span>' + capped
       : 'Leider nichts <span class="minus">(' + signed(-bet) + ')</span>';
     busy = false; $("spin").disabled = false;
   }
