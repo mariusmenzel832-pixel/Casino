@@ -36,6 +36,8 @@
   }
   button:hover { filter: brightness(1.1); }
   button:focus-visible { outline: 3px solid var(--cream); outline-offset: 2px; }
+  .btn { display: inline-block; text-decoration: none; font-family: system-ui, sans-serif; font-weight: 600; background: var(--gold); color: #1d1405; border-radius: 8px; padding: 9px 18px; }
+  .btn:hover { filter: brightness(1.1); }
   button:disabled { background: #3b5a4e; color: var(--muted); cursor: not-allowed; filter: none; }
   main { max-width: 1100px; margin: 0 auto; padding: 32px 20px 60px; display: grid; grid-template-columns: 1.4fr 1fr; gap: 36px; }
   @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
@@ -114,7 +116,7 @@
         <span class="icon">🎰</span>
         <h3>Fruit Slots</h3>
         <p>Unser erster Slot</p>
-        <button disabled>Bald spielbar</button>
+        <a class="btn" href="fruit-slots.html">Spielen</a>
       </div>
       <div class="game locked">
         <span class="icon">🎡</span>
