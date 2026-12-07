@@ -5,7 +5,7 @@ const SLOTS = [
     id: "candy",
     name: "Candy Rush",
     icon: "🍭",
-    desc: "7×7 Feld, Multiplikatoren und Freispiele",
+    desc: "7×7 Feld, Multiplikatoren und Freispiele, Bonus-Kauf",
     href: "candy.html",
     accent: "#ff8fc8"
   },
@@ -16,5 +16,13 @@ const SLOTS = [
     desc: "Buch-Slot mit erweiterndem Symbol",
     href: "book.html",
     accent: "#f2c14e"
+  },
+  {
+    id: "pirots",
+    name: "Gem Parrots",
+    icon: "🦜",
+    desc: "Papageien sammeln Edelsteine, Bomben und Level-Kräfte",
+    href: "pirots.html",
+    accent: "#ffd166"
   }
 ];

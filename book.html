@@ -40,6 +40,16 @@
   .sym.s10 { background: radial-gradient(circle, #ffe9a0 0, transparent 70%); }
   .sym.win { animation: pulse .5s ease-in-out infinite alternate; z-index: 2; }
   @keyframes pulse { from { background: rgba(255,214,90,.2); box-shadow: inset 0 0 0 3px var(--gold); } to { background: rgba(255,214,90,.8); box-shadow: inset 0 0 0 3px #fff, 0 0 16px 3px var(--gold); transform: scale(1.06); } }
+  #fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 12; }
+  .opts { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 8px 0; align-items: center; }
+  .lbl { font: 700 .8rem system-ui, sans-serif; color: var(--muted); margin-top: 6px; }
+  .lines button { padding: 6px 10px; min-width: 38px; }
+  .toggle { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 12px; border: 2px solid var(--gold-d); background: rgba(0,0,0,.35); cursor: pointer; font: 700 .85rem system-ui, sans-serif; user-select: none; color: var(--cream); }
+  .toggle input { accent-color: var(--gold); width: 18px; height: 18px; }
+  .toggle.on { border-color: var(--gold); background: rgba(242,193,78,.18); }
+  .buy { font-size: .85rem; margin-top: 10px; background: linear-gradient(#ffd98a, #e0a030); }
+  .cost { font: 700 .9rem system-ui, sans-serif; margin-top: 6px; color: var(--cream); }
+  .snd-btn { color: var(--gold); border-color: var(--gold); background: rgba(0,0,0,.4); }
   .payline { position: absolute; left: 6px; right: 6px; top: 50%; height: 2px; background: rgba(255,60,60,.0); }
 
   .overlay { position: absolute; inset: 0; z-index: 6; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: rgba(28,5,9,.86); border-radius: 14px; font-weight: 900; text-shadow: 0 3px 0 #000; }
@@ -84,7 +94,7 @@
 <div class="deco" id="deco"></div>
 <header>
   <a href="index.html">← Zurück zum Menü</a>
-  <span><span class="balance" id="balance">…</span> <small style="color:#d9c08a">v9</small></span>
+  <span><span class="balance" id="balance">…</span> <span id="snd"></span> <small style="color:#d9c08a">v10</small></span>
 </header>
 
 <h1>📖 Book of Gold</h1>
@@ -94,8 +104,15 @@
     <div class="fsbar" id="fsbar"></div>
     <div class="reels" id="reels"></div>
     <div class="overlay" id="overlay"></div>
+    <div class="lbl">Gewinnlinien</div>
+    <div class="bets lines" id="lines"></div>
+    <div class="lbl">Einsatz pro Linie</div>
     <div class="bets" id="bets"></div>
-    <button id="spin" disabled>Drehen</button>
+    <div class="opts"><label class="toggle" id="anteBox"><input type="checkbox" id="ante"> 📖 Mehr Bücher-Chance <small>(+20 %)</small></label></div>
+    <button id="spin" disabled>Drehen</button><br>
+    <button class="buy" id="buy" disabled></button>
+    <div class="cost" id="cost"></div>
+    <canvas id="fx"></canvas>
     <div id="msg" role="status"></div>
     <div class="total">Gesamtbilanz: <span id="delta">…</span></div>
   </div>
@@ -106,14 +123,20 @@
       <div><b>Buch: Wild und Scatter</b><br>3 oder mehr 📖 irgendwo = <b>10 Freispiele</b></div>
     </div>
     <div class="maxwin">MAX WIN 5.000×<small id="maxamount"></small></div>
+    <h3>Zusatzoptionen</h3>
+    <ul>
+      <li><b>Mehr Bücher-Chance:</b> +20 % Einsatz, dafür erscheinen mehr 📖 im Hauptspiel. Die Auszahlung bleibt auf lange Sicht gleich.</li>
+      <li><b>Freispiele kaufen:</b> 32× Gesamteinsatz, du startest direkt im Bonus.</li>
+      <li><b>Gewinnlinien:</b> 1–10 wählbar. Der Einsatz pro Linie bleibt gleich, nur die Zahl der Linien ändert sich.</li>
+    </ul>
     <h3>Freispiele</h3>
     <ul>
       <li>Vor jedem Freispiel wird ein Symbol zufällig gewählt</li>
-      <li>Es erweitert sich über die ganze Walze und zahlt auf allen 10 Linien</li>
+      <li>Es erweitert sich über die ganze Walze und zahlt auf allen gewählten Linien. Ab 2 Walzen gibt es zusätzlich einen Gewinn auf den Gesamteinsatz</li>
       <li>3 oder mehr 📖 im Bonus = 10 Freispiele extra</li>
     </ul>
     <div class="bonussym" style="margin-top:8px"><span>Bonus-Symbol</span><b id="bonussym">–</b></div>
-    <h3>Gewinntabelle <small style="font:.75rem system-ui">(bei diesem Einsatz)</small></h3>
+    <h3>Gewinntabelle <small style="font:.75rem system-ui">(pro Linie, bei diesem Linieneinsatz)</small></h3>
     <div class="ptable" id="ptable"></div>
     <h3>Scatter 📖</h3>
     <div class="ptable" id="stable"></div>
@@ -121,16 +144,14 @@
 </div>
 
 <div class="info">
-  10 Gewinnlinien, Gewinne zählen von links nach rechts. Das Buch ersetzt jedes andere Symbol. Der Einsatz verteilt sich auf alle 10 Linien. Gewinnsummen werden in Guthaben ausgezahlt, der Gesamtgewinn ist auf das 5.000-Fache des Einsatzes begrenzt.
+  1 bis 10 Gewinnlinien (frei wählbar), Gewinne zählen von links nach rechts. Das Buch ersetzt jedes andere Symbol. Der Gesamteinsatz ist Linieneinsatz × Anzahl der Linien. Gewinnsummen werden in Guthaben ausgezahlt, der Gesamtgewinn ist auf das 5.000-Fache des Einsatzes begrenzt.
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="audio.js?v=10"></script>
+<script src="common.js?v=10"></script>
 <script>
-  const db = supabase.createClient(
-    "https://cqcvtmzhzjgisucfvvqh.supabase.co",
-    "sb_publishable_K9YN75GHZ-Sh3093ajoeFg_EWyDTMzd",
-    { auth: { lock: async (name, timeout, fn) => await fn() } }
-  );
+  const db = Casino.db;
 
   // Muss zur Datenbank-Funktion spin_book passen (Symbole 1..10, 10 = Buch)
   const SYM = [null, "10", "J", "Q", "K", "A", "🪲", "🏺", "👑", "🤠", "📖"];
@@ -138,16 +159,10 @@
   const PT = { 1:[0,0,3,12,46], 2:[0,0,3,12,46], 3:[0,0,6,23,86], 4:[0,0,6,23,86], 5:[0,0,12,46,172],
                6:[0,0,17,69,288], 7:[0,0,23,115,460], 8:[0,6,35,230,1150], 9:[0,12,115,575,5750] };
   const SCAT = [0, 0, 2, 20, 200];
-  const BETS = [10, 50, 100, 500];
-  const START = 10000;
-
-  const $ = id => document.getElementById(id);
-  const sleep = ms => new Promise(r => setTimeout(r, ms));
-  const fmt = n => Number(n).toLocaleString("de-DE") + " 💰";
-  const num = n => Number(n).toLocaleString("de-DE");
-  const signed = n => (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n).toLocaleString("de-DE");
-  const cls = n => n > 0 ? "plus" : n < 0 ? "minus" : "";
-  let bet = 10, balance = 0, busy = false, loggedIn = false;
+  const BETS = [5, 10, 20, 50, 100];   // Einsatz pro Linie, passend zur Datenbank
+  const PRICE_BUY = 32;
+  const { $, sleep, fmt, num, signed, cls, START } = Casino;
+  let bet = 10, nLines = 10, balance = 0, busy = false, loggedIn = false;
 
   // Deko im Hintergrund
   for (let i = 0; i < 12; i++) {
@@ -203,8 +218,8 @@
   function showDelta() { const d = balance - START; $("delta").className = cls(d); $("delta").textContent = signed(d) + " 💰"; }
 
   function renderLegend() {
-    const lb = bet / 10;
-    $("maxamount").textContent = "= " + fmt(5000 * bet) + " bei " + bet + " Einsatz";
+    const lb = bet, total = bet * nLines;
+    $("maxamount").textContent = "= " + fmt(5000 * total) + " bei " + num(total) + " Gesamteinsatz";
     let h = '<span></span><span class="h">3×</span><span class="h">4×</span><span class="h">5×</span>';
     for (let s = 9; s >= 1; s--) {
       h += '<span class="s sym s' + s + '" style="height:auto;border:0;font-size:1.15rem">' + SYM[s] + '</span>';
@@ -213,18 +228,36 @@
     h += '<span class="h" style="grid-column:1/-1;text-align:left;margin-top:4px">👑 und 🤠 zahlen schon ab 2 Symbolen: ' + num(PT[8][1] * lb) + ' und ' + num(PT[9][1] * lb) + '</span>';
     $("ptable").innerHTML = h;
     $("stable").innerHTML = '<span></span><span class="h">3×</span><span class="h">4×</span><span class="h">5×</span><span class="s">📖</span>' +
-      [2, 3, 4].map(i => '<span class="v">' + num(SCAT[i] * bet) + '</span>').join("");
+      [2, 3, 4].map(i => '<span class="v">' + num(SCAT[i] * total) + '</span>').join("");
   }
 
+  const normalMode = () => $("ante").checked ? "ante" : "normal";
+  const costOf = mode => { const t = bet * nLines; return mode === "ante" ? t * 6 / 5 : mode === "buy" ? t * PRICE_BUY : t; };
+  function refreshButtons() {
+    $("buy").textContent = "📖 10 Freispiele kaufen: " + fmt(costOf("buy"));
+    $("cost").textContent = "Gesamteinsatz: " + fmt(bet * nLines) + " · Kosten pro Spin: " + fmt(costOf(normalMode()));
+    $("anteBox").classList.toggle("on", $("ante").checked);
+    const free = loggedIn && !busy;
+    $("spin").disabled = !(free && balance >= costOf(normalMode()));
+    $("buy").disabled = !(free && balance >= costOf("buy"));
+  }
   function renderBets() {
     $("bets").innerHTML = "";
     BETS.forEach(b => {
       const btn = document.createElement("button");
       btn.textContent = b; btn.className = b === bet ? "active" : "";
-      btn.onclick = () => { if (!busy) { bet = b; renderBets(); renderLegend(); } };
+      btn.onclick = () => { if (!busy) { bet = b; renderBets(); renderLegend(); refreshButtons(); } };
       $("bets").appendChild(btn);
     });
+    $("lines").innerHTML = "";
+    for (let n = 1; n <= 10; n++) {
+      const btn = document.createElement("button");
+      btn.textContent = n; btn.className = n === nLines ? "active" : "";
+      btn.onclick = () => { if (!busy) { nLines = n; renderBets(); renderLegend(); refreshButtons(); } };
+      $("lines").appendChild(btn);
+    }
   }
+  $("ante").onchange = refreshButtons;
   renderBets(); renderLegend();
 
   async function banner(big, txt, sub, ms) {
@@ -237,10 +270,10 @@
   async function pickBonusSymbol(sym) {
     $("overlay").innerHTML = '<div class="sub">Bonus-Symbol wird gewählt</div><div class="huge" id="cyc">?</div>';
     $("overlay").classList.add("on");
-    const t = setInterval(() => { $("cyc").textContent = SYM[1 + Math.floor(Math.random() * 9)]; }, 80);
+    const t = setInterval(() => { $("cyc").textContent = SYM[1 + Math.floor(Math.random() * 9)]; Sound.sfx("tick"); }, 80);
     await sleep(850);
     clearInterval(t);
-    $("cyc").textContent = SYM[sym];
+    $("cyc").textContent = SYM[sym]; Sound.sfx("book");
     $("bonussym").textContent = SYM[sym];
     await sleep(650);
     $("overlay").classList.remove("on");
@@ -251,6 +284,7 @@
       const cells = [];
       for (let c = 0; c < w.n; c++) cells.push(cellEl(c, LINES[w.line - 1][c]));
       cells.forEach(e => e.classList.add("win"));
+      Sound.sfx("win", Math.min(4, 1 + Math.floor(w.mult / 40)));
       $("msg").innerHTML = "Linie " + w.line + ": " + w.n + "× " + SYM[w.sym] + " <span class='plus'>+" + fmt(w.mult * lb) + "</span>";
       await sleep(fast ? 420 : 700);
       cells.forEach(e => e.classList.remove("win"));
@@ -263,6 +297,7 @@
 
   async function expand(rd) {
     if (!rd.exp_reels.length) return;
+    Sound.sfx("expand");
     rd.exp_reels.forEach(c => { setReel(c, [rd.sym, rd.sym, rd.sym]); reels[c].classList.add("expanded"); });
     $("msg").innerHTML = SYM[rd.sym] + " erweitert sich auf " + rd.exp_reels.length + (rd.exp_reels.length === 1 ? " Walze" : " Walzen");
     await sleep(1000);
@@ -278,51 +313,73 @@
   }
 
   async function init() {
-    const { data: { session } } = await db.auth.getSession();
-    if (!session) { $("balance").textContent = "Nicht angemeldet"; $("msg").innerHTML = 'Bitte zuerst im <a href="index.html">Menü</a> anmelden.'; return; }
-    const check = await db.auth.getUser();
-    if (check.error || !check.data.user) { await db.auth.signOut(); $("balance").textContent = "Abgemeldet"; $("msg").innerHTML = 'Anmeldung ungültig. Bitte im <a href="index.html">Menü</a> neu anmelden.'; return; }
-    const { data, error } = await db.from("profiles").select("money").eq("id", session.user.id).maybeSingle();
-    if (error || !data) { $("balance").textContent = "Fehler"; $("msg").textContent = error ? error.message : "Kein Profil gefunden."; return; }
+    const a = await Casino.auth();
+    if (a.state !== "ok") { $("balance").textContent = a.state === "none" ? "Nicht angemeldet" : "Fehler"; $("msg").innerHTML = a.message; return; }
     loggedIn = true;
-    balance = Number(data.money);
+    balance = a.balance;
     $("balance").textContent = fmt(balance);
     showDelta();
-    $("spin").disabled = false;
+    refreshButtons();
   }
 
-  async function spin() {
+  async function bigWin(win, total) {
+    const x = win / total;
+    if (x < 15) return;
+    const label = x >= 5000 ? "MAX WIN!" : x >= 100 ? "MEGA WIN!" : x >= 40 ? "SUPER WIN!" : "BIG WIN!";
+    Sound.sfx("big");
+    fxc.confetti(document.querySelector(".machine").clientWidth, 120, ["#f2c14e", "#ffe08a", "#fff", "#b32f3a"]);
+    await banner("🏆", label, fmt(win) + " · " + Math.round(x) + "× Einsatz", 2800);
+  }
+
+  async function spin(mode) {
     if (busy || !loggedIn) return;
-    busy = true; $("spin").disabled = true; $("msg").textContent = "";
+    mode = mode || normalMode();
+    const cost = costOf(mode), total = bet * nLines;
+    if (balance < cost) { $("msg").textContent = "Nicht genug Guthaben."; return; }
+    busy = true; refreshButtons(); $("msg").textContent = "";
     $("bonussym").textContent = "–";
+    Sound.unlock(); Sound.mood("base");
 
-    const { data, error } = await db.rpc("spin_book", { p_bet: bet });
-    if (error) { $("msg").textContent = "Fehler: " + error.message; busy = false; $("spin").disabled = false; return; }
+    const { data, error } = await db.rpc("spin_book", { p_linebet: bet, p_lines: nLines, p_mode: mode });
+    if (error) { $("msg").textContent = "Fehler: " + error.message; busy = false; refreshButtons(); return; }
+    balance -= cost; $("balance").textContent = fmt(balance);
 
-    const rounds = data.rounds, lb = bet / 10;
-    const base = rounds[0];
-    const totalFree = rounds.length - 1;
+    const rounds = data.rounds, lb = bet;
+    const baseRound = rounds[0].free ? null : rounds[0];
+    const freeRounds = rounds.filter(r => r.free);
+    const totalFree = freeRounds.length;
 
-    await spinAll(base.grid, false);
-    if (base.books >= 3) {
-      markBooks(base.grid, true);
-      $("msg").innerHTML = base.books + "× 📖 <span class='plus'>+" + fmt(base.scatter_pay) + "</span>";
-      await sleep(1300);
-      markBooks(base.grid, false);
+    if (baseRound) {
+      Sound.sfx("spin");
+      await spinAll(baseRound.grid, false);
+      Sound.sfx("stop");
+      if (baseRound.books >= 3) {
+        markBooks(baseRound.grid, true);
+        Sound.sfx("scatter");
+        $("msg").innerHTML = baseRound.books + "× 📖 <span class='plus'>+" + fmt(baseRound.scatter_pay) + "</span>";
+        await sleep(1300);
+        markBooks(baseRound.grid, false);
+      }
+      await cycleWins(baseRound.wins, lb, false);
     }
-    await cycleWins(base.wins, lb, false);
 
     if (totalFree > 0) {
-      await banner("📖", base.books + " BÜCHER!", "10 Freispiele mit erweiterndem Symbol", 2400);
+      Sound.sfx("bonus");
+      if (baseRound) await banner("📖", baseRound.books + " BÜCHER!", "10 Freispiele mit erweiterndem Symbol", 2400);
+      else await banner("📖", "FREISPIELE GEKAUFT!", "10 Freispiele mit erweiterndem Symbol", 2000);
       $("fsbar").classList.add("on");
-      let bonus = 0;
-      for (let k = 1; k < rounds.length; k++) {
-        const rd = rounds[k];
+      Sound.mood("bonus");
+      let bonus = 0, k = 0;
+      for (const rd of freeRounds) {
+        k++;
         $("fsbar").textContent = "📖 Freispiel " + k + " von " + totalFree + " · Bonusgewinn " + num(bonus);
         await pickBonusSymbol(rd.sym);
+        Sound.sfx("spin");
         await spinAll(rd.grid, true);
+        Sound.sfx("stop");
         if (rd.books >= 3) {
           markBooks(rd.grid, true);
+          Sound.sfx("scatter");
           $("msg").innerHTML = rd.books + "× 📖 <span class='plus'>+" + fmt(rd.scatter_pay) + "</span>";
           await sleep(1000);
           markBooks(rd.grid, false);
@@ -338,18 +395,31 @@
       $("bonussym").textContent = "–";
     }
 
+    Sound.mood("base");
     balance = Number(data.balance);
     $("balance").textContent = fmt(balance);
     showDelta();
-    const net = Number(data.win) - bet;
-    const cap = Number(data.win) >= 5000 * bet ? " 🏆 MAX WIN!" : "";
+    const net = Number(data.win) - cost;
+    const cap = Number(data.win) >= 5000 * total ? " 🏆 MAX WIN!" : "";
     $("msg").innerHTML = data.win > 0
       ? 'Auszahlung ' + fmt(data.win) + ' <span class="' + cls(net) + '">(' + signed(net) + ')</span>' + cap
-      : 'Leider nichts <span class="minus">(' + signed(-bet) + ')</span>';
-    busy = false; $("spin").disabled = false;
+      : 'Leider nichts <span class="minus">(' + signed(-cost) + ')</span>';
+    if (data.win > 0) Sound.sfx("win", 2); else Sound.sfx("lose");
+    await bigWin(Number(data.win), total);
+    busy = false; refreshButtons();
   }
 
-  $("spin").onclick = spin;
+  $("buy").onclick = async () => {
+    if (busy) return;
+    const ok = await Casino.confirmBox("Freispiele kaufen?", "Du startest sofort <b>10 Freispiele</b> mit erweiterndem Symbol.<br>Preis: <b>" + fmt(costOf("buy")) + "</b> (" + PRICE_BUY + "× Gesamteinsatz).", "Für " + num(costOf("buy")) + " kaufen");
+    if (ok) spin("buy");
+  };
+
+  $("spin").onclick = () => spin();
+  const fxc = new Casino.Particles($("fx"));
+  Sound.controls($("snd"));
+  Sound.music("book");
+  refreshButtons();
   init();
 </script>
 </body>

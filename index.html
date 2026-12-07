@@ -138,7 +138,7 @@
   </aside>
 </main>
 
-<script src="slots.js?v=9"></script>
+<script src="slots.js?v=10"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
   const SUPABASE_URL = "https://cqcvtmzhzjgisucfvvqh.supabase.co";
@@ -257,7 +257,7 @@
     const h = document.createElement("h3"); h.textContent = s.name;
     const p = document.createElement("p"); p.textContent = s.desc;
     const a = document.createElement("a"); a.className = "btn"; a.textContent = "Spielen";
-    a.href = s.href + "?v=9";
+    a.href = s.href + "?v=10";
     card.append(icon, h, p, a);
     $("games").prepend(card);
   });
