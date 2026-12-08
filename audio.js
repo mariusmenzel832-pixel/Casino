@@ -1,6 +1,6 @@
 // Ton-System fuer alle Slots: Musik und Effekte werden live im Browser erzeugt (Web Audio),
 // es werden also keine Audio-Dateien gebraucht. Alles kostenlos.
-// Benutzung: Sound.unlock() beim ersten Klick, Sound.music("candy" | "book" | "pirots"),
+// Benutzung: Sound.unlock() beim ersten Klick, Sound.music("candy" | "book" | "pirots" | "xmas"),
 // Sound.mood("bonus" | "base"), Sound.sfx("win", 2) usw.
 (function (global) {
   "use strict";
@@ -125,6 +125,11 @@
         [75,0,78,0, 79,0,78,0, 75,0,74,0, 0,0,0,0],
         [81,0,0,79, 0,78,0,75, 78,0,0,75, 74,0,0,0],
         [75,0,74,0, 72,0,74,0, 75,0,0,0, 74,0,0,0]],
+      xmas: [
+        [72,0,76,0, 79,0,76,0, 77,0,81,0, 79,0,0,0],
+        [76,0,79,0, 84,0,79,0, 81,0,79,0, 77,0,0,0],
+        [74,0,77,0, 81,0,77,0, 79,0,83,0, 81,0,0,0],
+        [72,0,79,0, 76,0,72,0, 67,0,71,0, 72,0,0,0]],
       pirots: [
         [79,0,81,0, 83,0,0,79, 0,81,0,83, 86,0,0,0],
         [84,0,83,0, 81,0,0,79, 0,81,0,84, 83,0,0,0],
@@ -202,6 +207,27 @@
             if (s % 4 === 0) E.kick(t, 0.24);
           }
         }
+      },
+      // Winterlich: C-Dur, Glockenspiel, Schlittenglocken
+      xmas: {
+        bpm: 112,
+        step(k, t, sp, bonus) {
+          const bar = Math.floor(k / 16) % 8, s = k % 16, pr = bar % 4;
+          const prog = [[48, [60,64,67]], [45, [57,60,64]], [41, [60,65,69]], [43, [59,62,67]]];
+          const root = prog[pr][0], tri = prog[pr][1];
+          if (s === 0) E.pad(t, tri.map(n => n - 12), sp * 15, 0.03, 900);
+          if (s === 0 || s === 6 || s === 8 || s === 14) E.pluck(t, root, sp * 3, 0.3, { type: "sine", h2: 2, h2v: 0.25 });
+          if (s % 2 === 0) E.noise(t, 0.05, s % 4 === 0 ? 0.05 : 0.03, { type: "highpass", f: 7500 });      // Schlittenglocken
+          if (s % 4 === 2) E.bell(t, tri[(s >> 2) % 3] + 24, 0.05, 0.5);
+          const mel = MEL.xmas[(bar < 4 ? pr : (pr + 1) % 4)][s];
+          if (mel) E.bell(t, mel, 0.16, 1.3);
+          if (s === 0 || s === 8) E.kick(t, 0.22);
+          if (s === 4 || s === 12) E.clap(t, 0.035);
+          if (bonus) {
+            E.bell(t, tri[s % 3] + 36, 0.05, 0.4);
+            if (s % 2 === 1) E.noise(t, 0.04, 0.035, { type: "highpass", f: 8500 });
+          }
+        }
       }
     };
 
@@ -265,6 +291,12 @@
       gold: t => { for (let i = 0; i < 8; i++) E.tone(t + i * 0.06, 1200 + rnd(0, 700), 1800, 0.08, 0.1, "square", { lp: 4500 }); },
       expand: t => { E.tone(t, 150, 900, 0.6, 0.18, "sawtooth", { lp: 2200, a: 0.05 }); E.bell(t + 0.45, 86, 0.18, 1.4); },
       book: t => { E.pad(t, [50, 51, 57], 2.2, 0.06, 1200); E.bell(t + 0.2, 86, 0.12, 2); E.noise(t, 1.6, 0.06, { type: "bandpass", f: 400, f2: 2400, q: 0.6, a: 0.5, wet: 0.4 }); },
+      jingle: t => { for (let i = 0; i < 6; i++) E.bell(t + i * 0.05, 91 + (i % 3) * 3, 0.1, 0.7); E.noise(t, 0.25, 0.06, { type: "highpass", f: 8000 }); },
+      sleigh: t => { for (let i = 0; i < 18; i++) E.noise(t + i * 0.1, 0.06, 0.06, { type: "highpass", f: 7000 + (i % 3) * 800 }); [79, 84, 88, 91, 96].forEach((m, i) => E.bell(t + i * 0.28, m, 0.13, 1.2)); E.tone(t, 200, 700, 1.6, 0.05, "triangle", { wet: 0.3 }); },
+      thud: t => { E.tone(t, 160, 60, 0.18, 0.3, "sine"); E.noise(t, 0.05, 0.1, { type: "lowpass", f: 1200 }); },
+      run: t => { for (let i = 0; i < 9; i++) E.tone(t + i * 0.055, 110 + (i % 2) * 30, 70, 0.06, 0.2, "sine"); E.noise(t, 0.5, 0.07, { type: "bandpass", f: 1800, f2: 4500, q: 1 }); },
+      tree: t => { [67, 72, 76, 79, 84].forEach((m, i) => E.bell(t + i * 0.08, m + 12, 0.13, 1.2)); E.tone(t, 300, 900, 0.4, 0.06, "triangle", { wet: 0.3 }); },
+      mult: t => { [72, 76, 79, 84, 88].forEach((m, i) => E.bell(t + i * 0.07, m + 12, 0.17, 1.4)); E.tone(t, 200, 1200, 0.4, 0.08, "sawtooth", { lp: 2600 }); },
       lose: t => E.tone(t, 330, 220, 0.25, 0.07, "triangle"),
       tick: t => E.tone(t, 1200, 1200, 0.025, 0.07, "square", { lp: 3000 })
     };

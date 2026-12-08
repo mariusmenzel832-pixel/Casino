@@ -24,5 +24,13 @@ const SLOTS = [
     desc: "Papageien sammeln Edelsteine, Bomben und Level-Kräfte",
     href: "pirots.html",
     accent: "#ffd166"
+  },
+  {
+    id: "xmas",
+    name: "Rentier-Rausch",
+    icon: "🎅",
+    desc: "Rentiere sammeln Geschenke, Schlitten, Glocken und bis zu 1000× Multiplikatoren",
+    href: "xmas.html",
+    accent: "#e63946"
   }
 ];
