@@ -40,5 +40,13 @@ const SLOTS = [
     desc: "Sheriff gegen Outlaw: Wild-Walzen, Duelle mit Multiplikatoren, Showdown-Freispiele",
     href: "duell.html",
     accent: "#e8a23a"
+  },
+  {
+    id: "abyss",
+    name: "Kraken Gold",
+    icon: "🐙",
+    desc: "Tiefsee-Schatz: 117.649 Gewinnwege, Tumble, wachsende Multiplikatoren",
+    href: "abyss.html",
+    accent: "#2fe0d0"
   }
 ];

@@ -1,6 +1,6 @@
 // Ton-System fuer alle Slots: Musik und Effekte werden live im Browser erzeugt (Web Audio),
 // es werden also keine Audio-Dateien gebraucht. Alles kostenlos.
-// Benutzung: Sound.unlock() beim ersten Klick, Sound.music("candy" | "book" | "pirots" | "xmas" | "western"),
+// Benutzung: Sound.unlock() beim ersten Klick, Sound.music("candy" | "book" | "pirots" | "xmas" | "western" | "abyss"),
 // Sound.mood("bonus" | "base"), Sound.sfx("win", 2) usw.
 (function (global) {
   "use strict";
@@ -130,6 +130,11 @@
         [76,0,79,0, 84,0,79,0, 81,0,79,0, 77,0,0,0],
         [74,0,77,0, 81,0,77,0, 79,0,83,0, 81,0,0,0],
         [72,0,79,0, 76,0,72,0, 67,0,71,0, 72,0,0,0]],
+      abyss: [
+        [69,0,0,72, 0,0,76,0, 74,0,0,0, 72,0,71,0],
+        [69,0,0,72, 0,0,77,0, 76,0,0,0, 72,0,69,0],
+        [67,0,0,71, 0,0,74,0, 72,0,0,0, 71,0,67,0],
+        [64,0,0,67, 0,0,71,0, 69,0,0,0, 0,0,0,0]],
       western: [
         [64,0,0,67, 0,0,69,0, 71,0,0,0, 69,0,67,0],
         [64,0,0,67, 0,0,71,0, 74,0,0,0, 71,0,69,0],
@@ -210,6 +215,29 @@
           if (bonus) {
             E.pluck(t, tri[s % 3] + 24, sp * 1.3, 0.045, { type: "sine", wet: 0.3 });
             if (s % 4 === 0) E.kick(t, 0.24);
+          }
+        }
+      },
+      // Tiefsee: A-Moll, tiefer Puls, Sonar, glasige Glocken und weite Pads
+      abyss: {
+        bpm: 92,
+        step(k, t, sp, bonus) {
+          const bar = Math.floor(k / 16) % 8, s = k % 16, pr = bar % 4;
+          const roots = [33, 29, 31, 28];                       // A, F, G, E
+          const chord = [[57,60,64], [53,57,60], [55,59,62], [52,56,59]][pr];
+          if (s === 0) E.pad(t, chord, sp * 16, 0.04, 650);
+          if (s === 0 || s === 10) E.pluck(t, roots[pr], sp * 5, 0.34, { type: "sine", h2: 2, h2v: 0.25 });
+          if (s === 0) E.kick(t, 0.32);
+          if (s === 3 || s === 11) E.kick(t, 0.16);
+          if (s === 8) E.tone(t, 1760, 1760, sp * 6, 0.025, "sine", { wet: 0.8 });
+          if (s % 4 === 2) E.noise(t, 0.06, 0.018, { type: "bandpass", f: 5000, q: 2 });
+          const mel = MEL.abyss[pr][s];
+          if (mel) E.bell(t, mel + 12, 0.1, 1.8);
+          if (s === 4 || s === 12) E.pluck(t, chord[(s >> 2) % 3] + 12, sp * 3, 0.06, { type: "triangle", lp: 1600, wet: 0.5 });
+          if (bonus) {
+            E.pluck(t, chord[s % 3] + 24, sp * 1.2, 0.05, { type: "sine", wet: 0.4 });
+            if (s % 4 === 0) E.kick(t, 0.2);
+            if (s % 2 === 1) E.hat(t, 0.03);
           }
         }
       },
@@ -342,6 +370,11 @@
       spurs: t => { for (let i = 0; i < 5; i++) E.bell(t + i * 0.05, 96 + (i % 2) * 5, 0.07, 0.5); },
       wind: t => { E.noise(t, 1.2, 0.12, { type: "bandpass", f: 300, f2: 1100, q: 1.2, a: 0.5, wet: 0.3 }); },
       fall: t => { E.tone(t, 300, 70, 0.5, 0.2, "triangle", { glide: 0.9 }); E.thud && E.noise(t + 0.4, 0.08, 0.2, { type: "lowpass", f: 900 }); },
+      bubble: t => { for (let i = 0; i < 4; i++) E.tone(t + i * 0.05, rnd(500, 800), rnd(1100, 1700), 0.07, 0.08, "sine"); },
+      sonar: t => { E.tone(t, 1500, 1480, 1.2, 0.07, "sine", { wet: 0.8 }); E.tone(t + 0.02, 3000, 2960, 0.5, 0.02, "sine", { wet: 0.8 }); },
+      roar: t => { E.tone(t, 90, 40, 1.4, 0.4, "sawtooth", { lp: 380, a: 0.1 }); E.noise(t, 1.4, 0.18, { type: "lowpass", f: 600, f2: 120, q: 0.8, a: 0.2, wet: 0.4 }); E.tone(t + 0.3, 140, 50, 1.0, 0.2, "square", { lp: 300 }); },
+      splash: t => { E.noise(t, 0.5, 0.2, { type: "bandpass", f: 900, f2: 4000, q: 0.7, a: 0.05, wet: 0.4 }); },
+      multup: (t, lvl) => { const b = 72 + Math.min(lvl || 0, 12); [0, 4, 7].forEach((d, i) => E.bell(t + i * 0.06, b + d + 12, 0.14, 1.1)); },
       lose: t => E.tone(t, 330, 220, 0.25, 0.07, "triangle"),
       tick: t => E.tone(t, 1200, 1200, 0.025, 0.07, "square", { lp: 3000 })
     };

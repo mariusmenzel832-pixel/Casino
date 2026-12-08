@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AUREX Casino</title>
+<style>
+  :root { --ink:#0a0818; --panel:#14112b; --panel2:#1b1740; --violet:#8b63ff; --gold:#f5c451; --gold2:#ffe08a; --cream:#f6efe0; --muted:#a99be0; }
+  * { box-sizing: border-box; margin: 0; }
+  body { min-height: 100vh; color: var(--cream); font-family: system-ui, "Segoe UI", sans-serif; overflow-x: hidden;
+    background: radial-gradient(ellipse 90% 60% at 50% -10%, #3a2380 0%, transparent 60%), radial-gradient(ellipse 60% 40% at 90% 30%, rgba(245,196,81,.12), transparent 60%), linear-gradient(#0a0818, #070612) fixed; }
+  .bgfx { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  .bgfx i { position: absolute; border-radius: 50%; filter: blur(60px); opacity: .5; animation: orb 14s ease-in-out infinite alternate; }
+  .bgfx i:nth-child(1) { width: 380px; height: 380px; left: -90px; top: 20%; background: #5a35c8; }
+  .bgfx i:nth-child(2) { width: 320px; height: 320px; right: -60px; top: 50%; background: #b8861e; animation-delay: -5s; opacity: .3; }
+  .bgfx i:nth-child(3) { width: 260px; height: 260px; left: 40%; bottom: -80px; background: #2b6fd6; animation-delay: -9s; opacity: .3; }
+  @keyframes orb { to { transform: translate(60px, -50px) scale(1.15); } }
+  .grain { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .5; background-image: radial-gradient(rgba(255,255,255,.07) 1px, transparent 1px); background-size: 26px 26px; }
+  header, .hero, main, footer { position: relative; z-index: 1; }
+
+  header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding: 12px 26px; background: linear-gradient(180deg, rgba(18,13,46,.96), rgba(9,7,22,.9)); backdrop-filter: blur(8px); box-shadow: 0 6px 24px rgba(0,0,0,.45); }
+  header::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--violet) 18%, var(--gold) 50%, var(--violet) 82%, transparent); }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+  .word { display: flex; flex-direction: column; line-height: 1; text-align: left; }
+  .word b { font: 900 1.45rem Georgia, serif; letter-spacing: .22em; background: linear-gradient(#fff3b8, #f5c451 55%, #c98a22); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .word i { font: 700 .56rem system-ui, sans-serif; letter-spacing: .64em; color: var(--muted); font-style: normal; margin-top: 3px; }
+  .account { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  #user-name { color: var(--muted); font-weight: 600; }
+  .balance { border: 1px solid rgba(245,196,81,.6); border-radius: 999px; padding: 8px 18px; color: var(--gold2); font-weight: 800; background: rgba(0,0,0,.45); box-shadow: inset 0 0 12px rgba(245,196,81,.15); }
+  .delta { font-size: .8rem; font-weight: 800; }
+  button { font: 800 .95rem system-ui, sans-serif; background: linear-gradient(#ffe08a, #e8a92e); color: #231505; border: 0; border-radius: 10px; padding: 10px 20px; cursor: pointer; box-shadow: 0 3px 0 #8a5d10; }
+  button:hover { filter: brightness(1.08); }
+  button:active { transform: translateY(2px); box-shadow: 0 1px 0 #8a5d10; }
+  button:focus-visible, a:focus-visible { outline: 3px solid var(--cream); outline-offset: 2px; }
+  button:disabled { background: #3b3560; color: #8a82b8; box-shadow: none; cursor: not-allowed; }
+  .link { background: none; color: var(--gold); padding: 0; text-decoration: underline; font-weight: 600; box-shadow: none; }
+
+  .hero { max-width: 1180px; margin: 0 auto; padding: 38px 22px 8px; display: grid; grid-template-columns: 1.3fr 1fr; gap: 28px; align-items: center; }
+  .hero .mark { display: flex; align-items: center; gap: 22px; }
+  #logo-hero svg { filter: drop-shadow(0 0 26px rgba(245,196,81,.55)); animation: float 5s ease-in-out infinite; }
+  @keyframes float { 50% { transform: translateY(-8px) rotate(-2deg); } }
+  .hero h1 { font: 900 clamp(2.4rem, 7vw, 4.4rem) Georgia, serif; letter-spacing: .16em; line-height: 1; background: linear-gradient(#fff6c8, #f5c451 55%, #b9791a); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 18px rgba(245,196,81,.35)); }
+  .hero .sub { margin-top: 10px; font-size: 1.05rem; color: #d7ccff; max-width: 520px; line-height: 1.5; }
+  .hero .cta { margin-top: 18px; display: flex; gap: 12px; flex-wrap: wrap; }
+  .hero .cta a { text-decoration: none; }
+  .btn { display: inline-block; font: 900 1rem system-ui, sans-serif; background: linear-gradient(#ffe08a, #e8a92e); color: #231505; border-radius: 12px; padding: 13px 26px; box-shadow: 0 4px 0 #8a5d10, 0 0 26px rgba(245,196,81,.35); text-decoration: none; }
+  .btn.ghost { background: transparent; color: var(--gold); border: 2px solid rgba(245,196,81,.55); box-shadow: none; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .stat { padding: 16px; border-radius: 18px; background: linear-gradient(160deg, rgba(139,99,255,.25), rgba(20,17,43,.8)); border: 1px solid rgba(139,99,255,.45); box-shadow: 0 10px 28px rgba(0,0,0,.4); }
+  .stat small { display: block; color: var(--muted); font-weight: 700; font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; }
+  .stat b { display: block; margin-top: 4px; font: 900 1.7rem Georgia, serif; color: var(--gold2); font-variant-numeric: tabular-nums; }
+  .stat em { font-style: normal; font-size: .8rem; color: #cfc4ff; }
+
+  main { max-width: 1180px; margin: 0 auto; padding: 26px 22px 30px; display: grid; grid-template-columns: 1.6fr 1fr; gap: 30px; align-items: start; }
+  @media (max-width: 920px) { main, .hero { grid-template-columns: 1fr; } .hero .mark { flex-direction: column; text-align: center; } .hero .cta { justify-content: center; } }
+  h2 { font: 900 1.25rem system-ui, sans-serif; letter-spacing: .18em; text-transform: uppercase; color: var(--gold); margin-bottom: 16px; display: flex; align-items: center; gap: 12px; }
+  h2::after { content: ""; flex: 1; height: 2px; background: linear-gradient(90deg, rgba(245,196,81,.6), transparent); }
+
+  .games { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 18px; }
+  .tile { position: relative; display: block; text-decoration: none; color: inherit; border-radius: 20px; overflow: hidden; background: var(--panel); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 12px 30px rgba(0,0,0,.5); transition: transform .25s, box-shadow .25s; isolation: isolate; }
+  .tile:hover { transform: translateY(-8px) scale(1.02); box-shadow: 0 22px 44px rgba(0,0,0,.6), 0 0 34px color-mix(in srgb, var(--c1) 55%, transparent); border-color: var(--c1); }
+  .tile .art { position: relative; height: 170px; display: flex; align-items: center; justify-content: center; overflow: hidden;
+    background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--c1) 90%, #fff 10%) 0%, var(--c1) 22%, var(--c2) 78%); }
+  .tile .art::before { content: ""; position: absolute; inset: 0; background: repeating-conic-gradient(from 0deg at 50% 45%, rgba(255,255,255,.12) 0 6deg, transparent 6deg 18deg); animation: spinray 40s linear infinite; mix-blend-mode: soft-light; }
+  @keyframes spinray { to { transform: rotate(360deg); } }
+  .tile .art::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 60px; background: linear-gradient(transparent, var(--panel)); }
+  .tile .ico { position: relative; z-index: 1; font-size: 5.2rem; filter: drop-shadow(0 8px 10px rgba(0,0,0,.5)) drop-shadow(0 0 18px rgba(255,255,255,.35)); transition: transform .35s; }
+  .tile:hover .ico { transform: scale(1.18) rotate(-6deg); }
+  .tile .sp i { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: var(--c3); box-shadow: 0 0 8px var(--c3); animation: rise 4s linear infinite; opacity: 0; }
+  .tile .sp i:nth-child(1) { left: 12%; animation-delay: 0s; } .tile .sp i:nth-child(2) { left: 28%; animation-delay: -1.2s; } .tile .sp i:nth-child(3) { left: 46%; animation-delay: -2.4s; }
+  .tile .sp i:nth-child(4) { left: 62%; animation-delay: -.6s; } .tile .sp i:nth-child(5) { left: 78%; animation-delay: -3s; } .tile .sp i:nth-child(6) { left: 90%; animation-delay: -1.8s; }
+  @keyframes rise { 0% { top: 100%; opacity: 0; } 20% { opacity: 1; } 100% { top: 0; opacity: 0; } }
+  .tile .meta { position: relative; z-index: 2; padding: 0 16px 8px; margin-top: -14px; text-align: left; }
+  .tile h3 { font: 900 1.2rem Georgia, serif; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
+  .tile p { margin: 4px 0 8px; font-size: .8rem; line-height: 1.4; color: #cfc6f5; min-height: 2.8em; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chips span { font: 800 .62rem system-ui, sans-serif; letter-spacing: .08em; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,.1); color: var(--gold2); border: 1px solid rgba(245,196,81,.3); }
+  .tile .play { margin: 8px 16px 16px; padding: 10px; text-align: center; border-radius: 12px; font: 900 .85rem system-ui, sans-serif; letter-spacing: .16em; color: #231505; background: linear-gradient(#ffe08a, #e8a92e); position: relative; overflow: hidden; }
+  .tile .play::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.7), transparent); transform: skewX(-20deg); }
+  .tile:hover .play::after { animation: shine .8s ease; }
+  @keyframes shine { to { left: 130%; } }
+  .tile .new { position: absolute; z-index: 3; top: 12px; left: -34px; width: 120px; text-align: center; transform: rotate(-38deg); padding: 3px 0; font: 900 .7rem system-ui, sans-serif; letter-spacing: .2em; color: #fff; background: linear-gradient(#ff5a7a, #c8264a); box-shadow: 0 3px 8px rgba(0,0,0,.5); }
+  .tile.locked { filter: grayscale(.85) brightness(.7); }
+  .tile.locked:hover { transform: none; box-shadow: none; border-color: rgba(255,255,255,.12); }
+  .tile.locked .art { --c1: #4a4570; --c2: #1a1730; }
+  .tile.locked .play { background: #3b3560; color: #8a82b8; }
+
+  .board { background: linear-gradient(180deg, rgba(27,23,64,.9), rgba(14,12,34,.9)); border: 1px solid rgba(139,99,255,.4); border-radius: 22px; padding: 20px; box-shadow: 0 14px 34px rgba(0,0,0,.5); }
+  ol { list-style: none; padding: 0; }
+  li { display: grid; grid-template-columns: 2.2rem 1fr auto; align-items: center; gap: 8px; padding: 11px 8px; border-bottom: 1px solid rgba(255,255,255,.08); }
+  li:last-child { border-bottom: 0; }
+  li.top1 { background: linear-gradient(90deg, rgba(245,196,81,.25), transparent); border-radius: 10px; }
+  li.top2 { background: linear-gradient(90deg, rgba(200,210,230,.16), transparent); border-radius: 10px; }
+  li.top3 { background: linear-gradient(90deg, rgba(205,127,50,.18), transparent); border-radius: 10px; }
+  .rank { font-size: 1.3rem; text-align: center; }
+  .name { font-weight: 700; }
+  .money { color: var(--gold2); font-weight: 800; font-variant-numeric: tabular-nums; }
+  li.me { outline: 2px solid var(--violet); border-radius: 10px; }
+  .plus { color: #4ade80; } .minus { color: #ff6b6b; }
+  .money .delta { display: block; text-align: right; }
+  .note { margin-top: 14px; font-size: .8rem; color: var(--muted); line-height: 1.5; }
+  .refill { margin-top: 16px; padding: 14px; border-radius: 16px; background: rgba(0,0,0,.28); border: 1px dashed rgba(245,196,81,.5); }
+  .refill h3 { font-size: 1rem; margin-bottom: 6px; color: var(--gold2); }
+  .refill input { width: 100%; padding: 10px; margin: 8px 0; border-radius: 10px; border: 1px solid rgba(245,196,81,.6); background: rgba(0,0,0,.4); color: var(--cream); font: inherit; }
+  #refill-msg { margin-top: 8px; font-size: .9rem; min-height: 1.3em; }
+
+  .modal-bg { position: fixed; inset: 0; background: rgba(5,3,14,.8); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 50; }
+  .modal-bg[hidden] { display: none; }
+  .modal { background: linear-gradient(180deg, #1b1740, #0f0c26); border: 2px solid rgba(245,196,81,.7); border-radius: 22px; padding: 28px; width: 100%; max-width: 380px; box-shadow: 0 0 60px rgba(139,99,255,.35); animation: pop .3s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes pop { from { transform: scale(.85); opacity: 0; } }
+  .modal .mlogo { display: flex; justify-content: center; margin-bottom: 8px; }
+  .modal h2 { margin-bottom: 14px; justify-content: center; } .modal h2::after { display: none; }
+  .modal label { display: block; font-size: .85rem; color: var(--muted); margin: 10px 0 4px; text-align: left; }
+  .modal input { width: 100%; padding: 11px; border-radius: 10px; border: 1px solid rgba(245,196,81,.55); background: rgba(0,0,0,.4); color: var(--cream); font: inherit; }
+  .modal .actions { display: flex; gap: 12px; margin-top: 18px; align-items: center; flex-wrap: wrap; }
+  #auth-error { color: #ff9a9a; font-size: .85rem; margin-top: 12px; min-height: 1.2em; text-align: left; }
+  footer { max-width: 760px; margin: 0 auto; padding: 10px 16px 30px; text-align: center; font-size: .78rem; line-height: 1.6; color: #a99be0; }
+  footer b { font: 900 1rem Georgia, serif; letter-spacing: .2em; color: var(--gold); }
+</style>
+</head>
+<body data-nobrand data-nofoot>
+<div class="bgfx"><i></i><i></i><i></i></div><div class="grain"></div>
+
+<header>
+  <a class="brand" href="index.html?v=11"><span id="logo-small"></span><span class="word"><b>AUREX</b><i>CASINO</i></span></a>
+  <div class="account">
+    <span id="user-name"></span>
+    <span class="balance" id="balance" hidden></span>
+    <span id="my-delta" class="delta"></span>
+    <button id="auth-btn">Anmelden</button>
+  </div>
+</header>
+
+<section class="hero">
+  <div>
+    <div class="mark">
+      <div id="logo-hero"></div>
+      <div>
+        <h1>AUREX</h1>
+        <div class="sub">Das Casino für uns: ein Konto für alle Slots, ein gemeinsames Ranking und jede Menge Spielgeld. Nur zum Spaß, ohne echtes Geld.</div>
+      </div>
+    </div>
+    <div class="cta"><a class="btn" href="#slots">Slots entdecken</a><a class="btn ghost" href="#rangliste">Rangliste</a></div>
+  </div>
+  <div class="stats">
+    <div class="stat"><small>Spieler</small><b id="st-players">–</b><em>sind registriert</em></div>
+    <div class="stat"><small>Spitzenreiter</small><b id="st-top">–</b><em id="st-topname">&nbsp;</em></div>
+  </div>
+</section>
+
+<main>
+  <section id="slots">
+    <h2>Slots</h2>
+    <div class="games" id="games"></div>
+  </section>
+
+  <aside class="board" id="rangliste">
+    <h2>Rangliste</h2>
+    <ol id="ranking"></ol>
+    <p class="note">Alle registrierten Spieler, sortiert nach Guthaben.</p>
+    <div class="refill" id="refill" hidden>
+      <h3>Pleite? 💸</h3>
+      <p class="note" style="margin-top:0">Hast du weniger als 10 Guthaben, schreib hier den Satz <b>Marius ist der geilste</b> und du bekommst 10.000 💰. Das geht höchstens einmal pro Stunde.</p>
+      <input id="refill-text" maxlength="60" placeholder="Schreib den Satz hier" autocomplete="off">
+      <button id="refill-btn">Aufladen</button>
+      <div id="refill-msg" role="status"></div>
+    </div>
+  </aside>
+</main>
+
+<footer><b>AUREX</b><br>Spielgeld-Casino unter Freunden. Hier wird nur mit Spielgeld gespielt, es gibt kein echtes Geld zu gewinnen oder zu verlieren. · v11</footer>
+
+<div class="modal-bg" id="modal" hidden>
+  <div class="modal">
+    <div class="mlogo" id="logo-modal"></div>
+    <h2 id="modal-title">Anmelden</h2>
+    <div id="name-row" hidden>
+      <label for="in-name">Spielername</label>
+      <input id="in-name" maxlength="20" autocomplete="nickname">
+    </div>
+    <label for="in-email">E-Mail</label>
+    <input id="in-email" type="email" autocomplete="email">
+    <label for="in-pass">Passwort (mindestens 6 Zeichen)</label>
+    <input id="in-pass" type="password" autocomplete="current-password">
+    <div id="auth-error" role="alert"></div>
+    <div class="actions">
+      <button id="submit-btn">Anmelden</button>
+      <button class="link" id="switch-btn">Neu hier? Registrieren</button>
+    </div>
+    <div class="actions"><button class="link" id="close-btn">Schließen</button></div>
+  </div>
+</div>
+
+<script src="slots.js?v=11"></script>
+<script src="brand.js?v=11"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+  const SUPABASE_URL = "https://cqcvtmzhzjgisucfvvqh.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_K9YN75GHZ-Sh3093ajoeFg_EWyDTMzd";
+  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: { lock: async (name, timeout, fn) => await fn() }
+  });
+
+  const $ = id => document.getElementById(id);
+  const medals = ["🥇", "🥈", "🥉"];
+  let mode = "login";
+  let myId = null;
+  const START = 10000;
+  function signed(n) { return (n > 0 ? "+" : n < 0 ? "\u2212" : "") + Math.abs(n).toLocaleString("de-DE"); }
+  function cls(n) { return n > 0 ? "plus" : n < 0 ? "minus" : ""; }
+
+  async function loadRanking() {
+    const { data, error } = await db.from("profiles").select("id,name,money").order("money", { ascending: false }).limit(20);
+    const list = $("ranking");
+    list.innerHTML = "";
+    if (error) { list.textContent = "Rangliste konnte nicht geladen werden."; return; }
+    if (!data.length) { list.textContent = "Noch keine Spieler. Registriere dich als Erster!"; return; }
+    $("st-players").textContent = data.length >= 20 ? "20+" : data.length;
+    $("st-top").textContent = Number(data[0].money).toLocaleString("de-DE");
+    $("st-topname").textContent = data[0].name;
+    data.forEach((p, i) => {
+      const li = document.createElement("li");
+      if (p.id === myId) li.className = "me";
+      if (i < 3) li.classList.add("top" + (i + 1));
+      const r = document.createElement("span"); r.className = "rank"; r.textContent = medals[i] || (i + 1);
+      const n = document.createElement("span"); n.className = "name"; n.textContent = p.name;
+      const m = document.createElement("span"); m.className = "money"; m.textContent = Number(p.money).toLocaleString("de-DE") + " 💰";
+      const d = document.createElement("span");
+      d.className = "delta " + cls(p.money - START);
+      d.textContent = signed(Number(p.money) - START);
+      m.appendChild(d);
+      li.append(r, n, m);
+      list.appendChild(li);
+    });
+  }
+
+  async function refreshUser() {
+    const { data: { session } } = await db.auth.getSession();
+    myId = session ? session.user.id : null;
+    if (myId) {
+      const { data } = await db.from("profiles").select("name,money").eq("id", myId).single();
+      $("user-name").textContent = data ? data.name : "";
+      $("balance").textContent = data ? Number(data.money).toLocaleString("de-DE") + " 💰" : "";
+      $("balance").hidden = !data;
+      if (data) { const d = Number(data.money) - START; $("my-delta").className = "delta " + cls(d); $("my-delta").textContent = signed(d); }
+      $("auth-btn").textContent = "Abmelden";
+      $("refill").hidden = false;
+    } else {
+      $("user-name").textContent = "Gast";
+      $("balance").hidden = true;
+      $("my-delta").textContent = "";
+      $("auth-btn").textContent = "Anmelden";
+      $("refill").hidden = true;
+    }
+    loadRanking();
+  }
+
+  $("refill-btn").onclick = async () => {
+    const msg = $("refill-msg");
+    msg.className = ""; msg.textContent = "…";
+    $("refill-btn").disabled = true;
+    const { data, error } = await db.rpc("claim_refill", { p_text: $("refill-text").value });
+    $("refill-btn").disabled = false;
+    if (error) { msg.className = "minus"; msg.textContent = error.message; return; }
+    msg.className = "plus"; msg.textContent = "Geschafft! Du hast jetzt " + Number(data.balance).toLocaleString("de-DE") + " 💰";
+    $("refill-text").value = "";
+    refreshUser();
+  };
+
+  function setMode(m) {
+    mode = m;
+    const reg = m === "register";
+    $("modal-title").textContent = reg ? "Registrieren" : "Anmelden";
+    $("submit-btn").textContent = reg ? "Konto erstellen" : "Anmelden";
+    $("switch-btn").textContent = reg ? "Schon ein Konto? Anmelden" : "Neu hier? Registrieren";
+    $("name-row").hidden = !reg;
+    $("auth-error").textContent = "";
+  }
+
+  $("auth-btn").onclick = async () => {
+    if (myId) { await db.auth.signOut(); return; }
+    setMode("login");
+    $("modal").hidden = false;
+  };
+  $("close-btn").onclick = () => { $("modal").hidden = true; };
+  $("switch-btn").onclick = () => setMode(mode === "login" ? "register" : "login");
+
+  $("submit-btn").onclick = async () => {
+    const email = $("in-email").value.trim();
+    const password = $("in-pass").value;
+    const name = $("in-name").value.trim();
+    const err = $("auth-error");
+    err.textContent = "";
+    if (mode === "register" && !name) { err.textContent = "Bitte einen Spielernamen eingeben."; return; }
+    $("submit-btn").disabled = true;
+    err.style.color = "var(--muted)";
+    err.textContent = "Einen Moment …";
+    const timer = setTimeout(() => {
+      err.style.color = "#ff9a9a";
+      err.textContent = "Dauert ungewöhnlich lange. Schließe andere Tabs dieser Seite und lade neu.";
+    }, 8000);
+    try {
+      const res = mode === "register"
+        ? await db.auth.signUp({ email, password, options: { data: { name } } })
+        : await db.auth.signInWithPassword({ email, password });
+      if (res.error) {
+        err.style.color = "#ff9a9a";
+        err.textContent = res.error.message;
+      } else {
+        $("modal").hidden = true;
+        err.textContent = "";
+        refreshUser();
+      }
+    } catch (e) {
+      err.style.color = "#ff9a9a";
+      err.textContent = "Fehler: " + (e.message || e);
+    } finally {
+      clearTimeout(timer);
+      $("submit-btn").disabled = false;
+    }
+  };
+
+  // Slot-Kacheln aus slots.js erzeugen
+  const ART = {
+    candy:  ["#ff8fc8", "#7a3df0", "#ffd1ec"],
+    book:   ["#f2c14e", "#4a0f1c", "#fff0b8"],
+    pirots: ["#19c3ae", "#1b2a78", "#c8fff3"],
+    xmas:   ["#e63946", "#0c4a34", "#ffe3e3"],
+    duell:  ["#f0a53a", "#3a1230", "#ffe6b0"],
+    abyss:  ["#2fe0d0", "#08122e", "#b8fff6"]
+  };
+  const sparks = '<i></i><i></i><i></i><i></i><i></i><i></i>';
+  SLOTS.forEach((s, idx) => {
+    const col = ART[s.id] || [s.accent, "#1a1030", "#fff"];
+    const a = document.createElement("a");
+    a.className = "tile"; a.href = s.href + "?v=11";
+    a.style.setProperty("--c1", col[0]); a.style.setProperty("--c2", col[1]); a.style.setProperty("--c3", col[2]);
+    a.innerHTML = '<div class="art"><div class="sp">' + sparks + '</div><div class="ico">' + s.icon + '</div></div>' +
+      '<div class="meta"><h3></h3><p></p><div class="chips"><span>RTP ~95 %</span><span>Max 5.000×</span></div></div><div class="play">SPIELEN ▸</div>' +
+      (idx === SLOTS.length - 1 ? '<span class="new">NEU</span>' : "");
+    a.querySelector("h3").textContent = s.name;
+    a.querySelector("p").textContent = s.desc;
+    $("games").appendChild(a);
+  });
+  [["🎡", "Roulette"], ["🃏", "Blackjack"]].forEach(g => {
+    const d = document.createElement("div"); d.className = "tile locked";
+    d.innerHTML = '<div class="art"><div class="ico">' + g[0] + '</div></div><div class="meta"><h3>' + g[1] + '</h3><p>Kommt bald</p></div><div class="play">GESPERRT</div>';
+    $("games").appendChild(d);
+  });
+  $("logo-hero").innerHTML = Brand.logo(96);
+  $("logo-small").innerHTML = Brand.logo(38);
+  $("logo-modal").innerHTML = Brand.logo(56);
+
+  // Wichtig: nicht direkt im Listener abfragen, sonst blockiert sich der Login selbst
+  db.auth.onAuthStateChange(() => { setTimeout(refreshUser, 0); });
+  refreshUser();
+</script>
+
+</body>
+</html>

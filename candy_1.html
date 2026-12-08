@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Candy Rush</title>
+<style>
+  :root { --ink:#5a1a55; --pink:#ff2e93; }
+  * { box-sizing: border-box; margin: 0; }
+  body { min-height: 100vh; color: var(--ink); font-family: "Trebuchet MS", system-ui, sans-serif; text-align: center; overflow-x: hidden;
+    background: linear-gradient(#ffc6e6 0%, #d9c4ff 50%, #a8e4ff 100%) fixed; padding-bottom: 20vh; }
+  .hills { position: fixed; left: 0; right: 0; bottom: 0; height: 32vh; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 60% 100% at 14% 100%, #ff9cc9 60%, transparent 61%),
+      radial-gradient(ellipse 55% 90% at 82% 100%, #8ee6c8 60%, transparent 61%),
+      radial-gradient(ellipse 70% 72% at 48% 100%, #ffd36e 60%, transparent 61%); }
+  .hills::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 18px;
+    background: repeating-linear-gradient(45deg, #fff 0 12px, #ff5fa8 12px 24px); }
+  .deco { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  .deco span { position: absolute; opacity: .5; animation: drift 7s ease-in-out infinite alternate; }
+  @keyframes drift { from { transform: translateY(0) rotate(-14deg); } to { transform: translateY(-28px) rotate(14deg); } }
+  header, h1, .machine, .pay, .stage { position: relative; z-index: 1; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 14px 24px;
+    background: rgba(255,255,255,.6); backdrop-filter: blur(6px); border-bottom: 5px solid transparent;
+    border-image: repeating-linear-gradient(45deg, #fff 0 10px, #ff5fa8 10px 20px) 5; }
+  a { color: var(--pink); font-weight: 700; }
+  .balance { background: #fff; border: 3px solid #ff5fa8; border-radius: 999px; padding: 6px 18px; color: var(--pink); font-weight: 800; }
+  h1 { font-size: 2.6rem; font-weight: 900; margin: 22px 0 14px; color: var(--pink); text-shadow: 0 3px 0 #fff, 0 6px 14px rgba(180,30,120,.4); }
+  .machine { display: block; width: calc(min(88vw, 460px) + 40px); text-align: center; background: rgba(255,255,255,.8); border: 6px solid #ff5fa8; border-radius: 28px; padding: 14px;
+    box-shadow: 0 10px 0 #d6247f, 0 24px 34px rgba(120,20,90,.35); max-width: 100%; }
+  .board { position: relative; width: min(88vw, 460px); margin: 0 auto; aspect-ratio: 1; background: #fff; border-radius: 14px; overflow: hidden; box-shadow: inset 0 0 0 3px #ffb3d6; }
+  .cells { position: absolute; inset: 0; display: grid; grid-template: repeat(7, 1fr) / repeat(7, 1fr); }
+  .cell { position: relative; background: #fff8fc; transition: background .4s; }
+  .cell:nth-child(even) { background: #fdeaf5; }
+  .tiles { position: absolute; inset: 0; pointer-events: none; }
+  .tile { position: absolute; left: 0; top: 0; width: calc(100% / 7); aspect-ratio: 1; display: flex; align-items: center; justify-content: center; will-change: transform; }
+  .tile span { display: block; font-size: clamp(1.7rem, 7.6vw, 2.7rem); filter: drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
+  .tile.glow span { animation: glow .45s ease infinite alternate; }
+  @keyframes glow { to { transform: scale(1.3); filter: drop-shadow(0 0 8px #fff) drop-shadow(0 0 14px #ff5fa8); } }
+  .tile.out span { animation: out .32s ease-in forwards; }
+  @keyframes out { to { transform: scale(0) rotate(170deg); opacity: 0; } }
+  .lv { position: absolute; top: 1px; right: 1px; font: 900 .68rem system-ui, sans-serif; color: #fff; background: #d4145a; border-radius: 7px; padding: 0 4px; animation: bump .4s; }
+  @keyframes bump { 50% { transform: scale(1.7); } }
+  .bets { margin: 16px 0 12px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  button { font: 800 1rem "Trebuchet MS", system-ui, sans-serif; color: #fff; background: linear-gradient(#ff7fbd, #ff2e93); border: 0; border-radius: 999px; padding: 10px 20px; cursor: pointer; box-shadow: 0 4px 0 #b3126a; }
+  button:active { transform: translateY(3px); box-shadow: 0 1px 0 #b3126a; }
+  button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  button:disabled { background: #cdb3c4; box-shadow: 0 4px 0 #a98fa0; cursor: not-allowed; }
+  .bets button { background: #fff; color: var(--pink); border: 3px solid #ff5fa8; box-shadow: none; padding: 6px 16px; }
+  .bets button.active { background: var(--pink); color: #fff; }
+  #spin { font-size: 1.4rem; padding: 14px 48px; }
+  #msg { min-height: 2.6em; margin-top: 14px; font-size: 1.15rem; font-weight: 700; }
+  .plus { color: #12a150; font-weight: 800; }
+  .minus { color: #e0213f; font-weight: 800; }
+  .total { margin-top: 8px; font-weight: 700; }
+  .stage { position: relative; z-index: 1; display: flex; gap: 22px; justify-content: center; align-items: flex-start; flex-wrap: wrap; padding: 0 12px; }
+  .legend { width: 270px; text-align: left; background: rgba(255,255,255,.88); border: 5px solid #ff5fa8; border-radius: 22px; padding: 16px 18px; box-shadow: 0 8px 0 #d6247f, 0 18px 28px rgba(120,20,90,.3); font-size: .9rem; line-height: 1.5; }
+  .legend h3 { font-size: 1.05rem; color: var(--pink); margin-bottom: 8px; }
+  .scatter-card { display: flex; gap: 12px; align-items: center; background: linear-gradient(135deg, #fff2a8, #ffd1ea); border: 3px dashed #ff5fa8; border-radius: 16px; padding: 10px 12px; margin-bottom: 12px; }
+  .scatter-card .big { font-size: 3rem; animation: bob 1.8s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(-6px) rotate(8deg); } }
+  .maxwin { margin: 12px 0; padding: 10px 12px; text-align: center; border-radius: 14px; color: #fff; background: linear-gradient(135deg, #ff2e93, #ff8a3d); font-weight: 900; }
+  .maxwin small { display: block; font-weight: 700; opacity: .9; }
+  .legend ul { margin: 6px 0 0 18px; padding: 0; }
+  .legend .tbl { margin-top: 8px; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-weight: 700; }
+  .fsbar { display: none; margin-bottom: 10px; padding: 8px 14px; border-radius: 999px; font-weight: 900; color: #fff; background: linear-gradient(135deg, #8b3dff, #ff2e93); box-shadow: 0 4px 0 #5a1a9e; }
+  .fsbar.on { display: block; }
+  .overlay { position: absolute; inset: 0; z-index: 5; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; background: rgba(90,20,110,.78); color: #fff; font-weight: 900; text-shadow: 0 3px 0 #b3126a; }
+  .overlay.on { display: flex; animation: fade .3s; }
+  .overlay .huge { font-size: 4rem; animation: bob 1s ease-in-out infinite; }
+  .overlay .txt { font-size: 1.9rem; }
+  .overlay .sub { font-size: 1rem; font-weight: 700; }
+  @keyframes fade { from { opacity: 0; } }
+  body.bonus { background: linear-gradient(#b48cff 0%, #ff7fc0 55%, #ffb36b 100%) fixed; }
+  .machine { position: relative; }
+  #fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 12; }
+  .opts, .buys { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 8px 0; }
+  .toggle { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 14px; border: 3px solid #ffb3d6; background: #fff; cursor: pointer; font: 800 .85rem "Trebuchet MS", system-ui, sans-serif; user-select: none; color: var(--ink); }
+  .toggle input { accent-color: #ff2e93; width: 18px; height: 18px; }
+  .toggle.on { border-color: #ff2e93; background: #ffe3f1; }
+  .buy { font-size: .78rem; padding: 8px 10px; background: linear-gradient(#b48cff, #7a3dff); box-shadow: 0 4px 0 #43209e; }
+  .buy.alt { background: linear-gradient(#ffb36b, #ff7a1a); box-shadow: 0 4px 0 #b34d00; }
+  .cost { font-weight: 700; font-size: .85rem; margin-top: 4px; }
+  .snd-btn { color: var(--pink); border-color: var(--pink); background: #fff; }
+  .pay { margin: 26px auto 30px; max-width: 480px; padding: 14px 18px; background: rgba(255,255,255,.75); border-radius: 18px; font-size: .88rem; line-height: 1.7; text-align: left; }
+  .stage { align-items: flex-start; }
+  .ctrl { position: sticky; top: 12px; width: 290px; padding: 14px; border-radius: 24px; background: rgba(255,255,255,.88); border: 6px solid #ff5fa8; box-shadow: 0 8px 0 #d6247f, 0 20px 30px rgba(120,20,90,.3); z-index: 1; text-align: center; }
+  .ctrl #msg { min-height: 2.6em; margin: 6px 0; font-size: 1rem; }
+  .ctrl .bets { margin: 0 0 6px; }
+  @media (max-width: 900px) { .ctrl { order: 2; position: static; width: min(92vw, 500px); } }
+</style>
+</head>
+<body>
+<div class="hills"></div>
+<header>
+  <a href="index.html">← Zurück zum Menü</a>
+  <span><span class="balance" id="balance">…</span> <span id="snd"></span> <small>v10</small></span>
+</header>
+
+<h1>🍭 Candy Rush 🍬</h1>
+
+<div class="stage">
+  <aside class="ctrl">
+    <div id="winbox"></div>
+    <div id="msg" role="status"></div>
+    <div class="bets" id="bets"></div>
+    <div class="opts"><label class="toggle" id="anteBox"><input type="checkbox" id="ante"> ⚡ Doppelte Freispiel-Chance <small>(+20 %)</small></label></div>
+    <button id="spin" disabled>Drehen</button>
+    <div class="buys">
+      <button class="buy" id="buyFs" disabled></button>
+      <button class="buy alt" id="buyM1" disabled></button>
+      <button class="buy alt" id="buyM2" disabled></button>
+    </div>
+    <div class="cost" id="cost"></div>
+    <div class="total">Gesamtbilanz: <span id="delta">…</span></div>
+  </aside>
+
+  <div class="machine">
+    <div class="fsbar" id="fsbar"></div>
+    <div class="board">
+      <div class="cells" id="cells"></div>
+      <div class="tiles" id="tiles"></div>
+      <div class="overlay" id="overlay"></div>
+    </div>
+    <canvas id="fx"></canvas>
+  </div>
+
+  <aside class="legend">
+    <div class="scatter-card">
+      <span class="big">🎁</span>
+      <div><b>Freispiel-Symbol</b><br>3 oder mehr 🎁 irgendwo im Feld = <b>10 Freispiele</b></div>
+    </div>
+    <div class="maxwin">MAX WIN 5.000×<small id="maxamount"></small></div>
+    <h3>Freispiele</h3>
+    <ul>
+      <li>Multiplikatoren bleiben bis zum Ende aller Freispiele stehen</li>
+      <li>3 oder mehr 🎁 im Bonus = 5 Freispiele extra</li>
+    </ul>
+    <h3 style="margin-top:12px">Gewinntabelle</h3>
+    <div class="tbl" id="tbl"></div>
+    <p style="margin-top:10px;font-size:.8rem">Auszahlung = Wert × (Gruppengröße − 4) × Multiplikator. Gruppen ab 5 gleichen Symbolen.</p>
+  </aside>
+</div>
+
+<div class="pay" id="pay"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="audio.js?v=11"></script>
+<script src="common.js?v=11"></script>
+<script src="brand.js?v=11"></script>
+<script>
+  const db = Casino.db;
+
+  // Muss zur Datenbank-Funktion spin_candy passen
+  const SYMBOLS = ["🍬", "🍭", "🍪", "🍩", "🧁", "🍰", "🍦", "🎁"];
+  const BASE = [0.19, 0.22, 0.3, 0.42, 0.75, 1.5, 3.8];
+  const PRICE = { fs: 37, m1: 6, m2: 11 };   // Vielfache des Einsatzes, passend zur Datenbank
+  const BETS = [10, 50, 100, 500];
+  const START = 10000;
+
+  const $ = id => document.getElementById(id);
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const fmt = n => Number(n).toLocaleString("de-DE") + " 💰";
+  const signed = n => (n > 0 ? "+" : n < 0 ? "\u2212" : "") + Math.abs(n).toLocaleString("de-DE");
+  const cls = n => n > 0 ? "plus" : n < 0 ? "minus" : "";
+  let bet = 10, balance = 0, busy = false, loggedIn = false;
+
+  // Schwebende Süßigkeiten im Hintergrund
+  const deco = document.createElement("div");
+  deco.className = "deco";
+  for (let i = 0; i < 14; i++) {
+    const s = document.createElement("span");
+    s.textContent = SYMBOLS[i % 7];
+    s.style.left = ((i * 7 + 3) % 94) + "%";
+    s.style.top = ((i * 37) % 78) + "%";
+    s.style.fontSize = (1.6 + (i % 3) * 0.8) + "rem";
+    s.style.animationDelay = (-i * 0.9) + "s";
+    deco.appendChild(s);
+  }
+  document.body.prepend(deco);
+
+  // Hintergrundfelder (Multiplikatoren)
+  const cells = [];
+  for (let i = 0; i < 49; i++) { const d = document.createElement("div"); d.className = "cell"; $("cells").appendChild(d); cells.push(d); }
+  let prevLv = Array(49).fill(0);
+  const levelColor = l => l === 0 ? "" : l === 1 ? "#ffd0e6" : l < 8 ? "#ffa8cf" : l < 32 ? "#ff7fb9" : "#ff4f9a";
+  function setLevels(lv) {
+    for (let i = 0; i < 49; i++) {
+      if (lv[i] === prevLv[i]) continue;
+      cells[i].style.background = levelColor(lv[i]);
+      cells[i].innerHTML = lv[i] >= 2 ? '<span class="lv">×' + lv[i] + '</span>' : "";
+    }
+    prevLv = lv.slice();
+  }
+
+  // Symbole als bewegliche Kacheln
+  const tiles = Array(49).fill(null);
+  const pos = (r, c) => "translate(" + (c * 100) + "%," + (r * 100) + "%)";
+  function makeTile(r, c, sym, fromRow, delay) {
+    const t = document.createElement("div");
+    t.className = "tile";
+    const s = document.createElement("span");
+    s.textContent = SYMBOLS[sym - 1];
+    t.appendChild(s);
+    t.style.transition = "none";
+    t.style.transform = pos(fromRow, c);
+    $("tiles").appendChild(t);
+    if (fromRow !== r) {
+      void t.offsetWidth;
+      t.style.transition = "transform .62s cubic-bezier(.34,1.35,.5,1) " + delay + "ms";
+      t.style.transform = pos(r, c);
+    }
+    tiles[r * 7 + c] = t;
+  }
+  function dropAll(grid) {
+    for (let i = 0; i < 49; i++) {
+      const r = Math.floor(i / 7), c = i % 7;
+      makeTile(r, c, grid[i], r - 8, c * 50 + (6 - r) * 45);
+    }
+  }
+  async function clearBoard() {
+    let any = false;
+    for (let i = 0; i < 49; i++) {
+      const t = tiles[i];
+      if (!t) continue;
+      any = true;
+      t.style.transition = "transform .5s ease-in " + ((i % 7) * 25) + "ms";
+      t.style.transform = pos(Math.floor(i / 7) + 8, i % 7);
+      tiles[i] = null;
+      setTimeout(() => t.remove(), 750);
+    }
+    if (any) await sleep(500);
+  }
+  function tumble(hits, nextGrid) {
+    for (let c = 0; c < 7; c++) {
+      let w = 6;
+      for (let r = 6; r >= 0; r--) {
+        const t = tiles[r * 7 + c];
+        if (!t) continue;
+        tiles[r * 7 + c] = null;
+        tiles[w * 7 + c] = t;
+        t.style.transition = "transform .55s cubic-bezier(.34,1.3,.5,1) " + (c * 30) + "ms";
+        t.style.transform = pos(w, c);
+        w--;
+      }
+      for (let r = w; r >= 0; r--) makeTile(r, c, nextGrid[r * 7 + c], r - (w + 1), c * 30);
+    }
+  }
+
+  // Startbild
+  for (let i = 0; i < 49; i++) makeTile(Math.floor(i / 7), i % 7, ((i * 3 + Math.floor(i / 7)) % 7) + 1, Math.floor(i / 7), 0);
+
+  function showDelta() {
+    const d = balance - START;
+    $("delta").className = cls(d);
+    $("delta").textContent = signed(d) + " 💰";
+  }
+
+  BETS.forEach(b => {
+    const btn = document.createElement("button");
+    btn.textContent = b; btn.dataset.bet = b;
+    btn.onclick = () => { if (!busy) { bet = b; renderBets(); renderLegend(); refreshButtons(); } };
+    $("bets").appendChild(btn);
+  });
+  function renderBets() { [...$("bets").children].forEach(x => x.classList.toggle("active", Number(x.dataset.bet) === bet)); }
+  renderBets();
+
+  function renderLegend() {
+    $("maxamount").textContent = "= " + fmt(5000 * bet) + " bei " + bet + " Einsatz";
+    $("tbl").innerHTML = SYMBOLS.slice(0, 7).map((sym, i) =>
+      "<span>" + sym + " Wert</span><span>×" + String(BASE[i]).replace(".", ",") + "</span>").join("");
+  }
+  renderLegend();
+  $("pay").innerHTML =
+    "<b>So funktioniert's:</b> 5 oder mehr gleiche Symbole, die sich oben, unten, links oder rechts berühren, gewinnen und platzen. Neue Symbole fallen nach, bis nichts mehr gewinnt.<br>" +
+    "<b>Freispiele kaufen:</b> Startet direkt 10 Freispiele. <b>Felder markiert:</b> Der Spin startet mit allen Feldern im Multiplikator-Modus (ein Gewinn macht sofort ×2). <b>Alle Felder ×2:</b> Jedes Feld startet mit ×2, der erste Gewinn macht daraus ×4. <b>Doppelte Chance:</b> Mehr Geschenke im Feld für +20 % Einsatz. Die Preise sind so gerechnet, dass die Auszahlung auf lange Sicht ähnlich bleibt.<br>" +
+    "<b>Multiplikatoren:</b> Jedes Feld mit einem Gewinn wird rosa markiert. Gewinnt dort noch einmal eine Gruppe, wird ein ×2 aktiv und verdoppelt sich mit jedem weiteren Gewinn bis ×128. Mehrere Multiplikatoren in einer Gruppe werden addiert.";
+
+  async function init() {
+    const a = await Casino.auth();
+    if (a.state !== "ok") { $("balance").textContent = a.state === "none" ? "Nicht angemeldet" : "Fehler"; $("msg").innerHTML = a.message; return; }
+    loggedIn = true;
+    balance = a.balance;
+    $("balance").textContent = fmt(balance);
+    showDelta();
+    refreshButtons();
+  }
+
+  const costOf = mode => mode === "ante" ? bet * 6 / 5 : mode === "buy_fs" ? bet * PRICE.fs : mode === "mult1" ? bet * PRICE.m1 : mode === "mult2" ? bet * PRICE.m2 : bet;
+  const normalMode = () => $("ante").checked ? "ante" : "normal";
+  function refreshButtons() {
+    $("buyFs").textContent = "🎁 10 Freispiele kaufen: " + fmt(costOf("buy_fs"));
+    $("buyM1").textContent = "✨ Felder markiert: " + fmt(costOf("mult1"));
+    $("buyM2").textContent = "🔥 Alle Felder ×2: " + fmt(costOf("mult2"));
+    $("cost").textContent = "Kosten pro Spin: " + fmt(costOf(normalMode()));
+    $("anteBox").classList.toggle("on", $("ante").checked);
+    const free = loggedIn && !busy;
+    $("spin").disabled = !(free && balance >= costOf(normalMode()));
+    [["buyFs", "buy_fs"], ["buyM1", "mult1"], ["buyM2", "mult2"]].forEach(([id, m]) => { $(id).disabled = !(free && balance >= costOf(m)); });
+  }
+  $("ante").onchange = refreshButtons;
+
+  async function banner(big, txt, sub, ms) {
+    $("overlay").innerHTML = '<div class="huge">' + big + '</div><div class="txt">' + txt + '</div><div class="sub">' + sub + '</div>';
+    $("overlay").classList.add("on");
+    await sleep(ms);
+    $("overlay").classList.remove("on");
+  }
+
+  async function playSteps(steps, state) {
+    for (let i = 0; i < steps.length; i++) {
+      const st = steps[i];
+      const next = steps[i + 1];
+      if (!st.wins.length || !next) break;
+      const hits = new Set();
+      st.wins.forEach(w => w.cells.forEach(c => hits.add(c - 1)));
+      hits.forEach(h => tiles[h].classList.add("glow"));
+      Sound.sfx("win", Math.min(4, Math.ceil(hits.size / 5)));
+      setLevels(st.levels);
+      state.running += Number(st.pay);
+      $("msg").innerHTML = (state.prefix || "") + 'Gewinn bisher: <span class="plus">' + fmt(state.running) + '</span>';
+      winFlag.set(state.running);
+      await sleep(state.free ? 650 : 850);
+      hits.forEach(h => { tiles[h].classList.remove("glow"); tiles[h].classList.add("out"); });
+      Sound.sfx("pop");
+      await sleep(340);
+      hits.forEach(h => { tiles[h].remove(); tiles[h] = null; });
+      tumble(hits, next.grid);
+      Sound.sfx("tumble");
+      await sleep(state.free ? 800 : 950);
+    }
+  }
+
+  async function bigWin(win) {
+    const x = win / bet;
+    if (x < 15) return;
+    const label = x >= 5000 ? "MAX WIN!" : x >= 100 ? "MEGA WIN!" : x >= 40 ? "SUPER WIN!" : "BIG WIN!";
+    Sound.sfx("big");
+    fxc.confetti(document.querySelector(".machine").clientWidth, 120, ["#ff2e93", "#ffd166", "#6fb7ff", "#8ee6c8", "#fff"]);
+    await banner("🏆", label, fmt(win) + " · " + Math.round(x) + "× Einsatz", 2800);
+  }
+
+  async function spin(mode) {
+    if (busy || !loggedIn) return;
+    mode = mode || normalMode();
+    const cost = costOf(mode);
+    if (balance < cost) { $("msg").textContent = "Nicht genug Guthaben."; return; }
+    busy = true; refreshButtons(); $("msg").textContent = "";
+    Sound.unlock(); Sound.sfx("spin"); winFlag.hide();
+
+    const { data, error } = await db.rpc("spin_candy", { p_bet: bet, p_mode: mode });
+    if (error) { $("msg").textContent = "Fehler: " + error.message; busy = false; refreshButtons(); return; }
+    balance -= cost; $("balance").textContent = fmt(balance);
+
+    const rounds = data.rounds;
+    const totalFree = rounds.filter(r => r.free).length;
+    const state = { running: 0, free: false, prefix: "" };
+    const startLv = mode === "mult1" ? 1 : mode === "mult2" ? 2 : 0;
+    let freeNo = 0;
+    Sound.mood("base");
+
+    if (mode === "buy_fs") { Sound.sfx("bonus"); await banner("🎁", "FREISPIELE GEKAUFT!", "10 Freispiele starten", 1800); }
+
+    for (let ri = 0; ri < rounds.length; ri++) {
+      const rd = rounds[ri];
+      const first = rd.steps[0];
+      const firstFree = rd.free && (ri === 0 || !rounds[ri - 1].free);
+
+      if (firstFree) {
+        document.body.classList.add("bonus");
+        $("fsbar").classList.add("on");
+        Sound.mood("bonus");
+      }
+      if (rd.free) {
+        freeNo++;
+        state.free = true;
+        $("fsbar").textContent = "🎁 Freispiel " + freeNo + " von " + totalFree;
+        state.prefix = "Bonus · ";
+      }
+
+      await clearBoard();
+      if (!rd.free) setLevels(Array(49).fill(startLv));
+      else if (firstFree) setLevels(Array(49).fill(0));
+      dropAll(first.grid);
+      Sound.sfx("drop"); Sound.sfx("drop", 0, 0.12); Sound.sfx("drop", 0, 0.24);
+      await sleep(state.free ? 1100 : 1350);
+
+      // Geschenke leuchten lassen
+      if (rd.scatters >= 3) {
+        first.grid.forEach((v, i) => { if (v === 8 && tiles[i]) tiles[i].classList.add("glow"); });
+        Sound.sfx("scatter");
+        await sleep(900);
+        first.grid.forEach((v, i) => { if (v === 8 && tiles[i]) tiles[i].classList.remove("glow"); });
+        Sound.sfx("bonus");
+        if (!rd.free) await banner("🎁🎁🎁", "10 FREISPIELE!", "Multiplikatoren bleiben im Bonus stehen", 2300);
+        else await banner("🎁", "+5 FREISPIELE!", "Noch mehr Süßes", 1700);
+      }
+
+      await playSteps(rd.steps, state);
+    }
+
+    Sound.mood("base");
+    document.body.classList.remove("bonus");
+    $("fsbar").classList.remove("on");
+    balance = Number(data.balance);
+    $("balance").textContent = fmt(balance);
+    showDelta();
+    const net = Number(data.win) - cost;
+    $("msg").innerHTML = data.win > 0
+      ? 'Auszahlung ' + fmt(data.win) + ' <span class="' + cls(net) + '">(' + signed(net) + ')</span>' + (Number(data.win) >= 5000 * bet ? " 🏆 MAX WIN!" : "")
+      : 'Leider nichts <span class="minus">(' + signed(-cost) + ')</span>';
+    if (data.win > 0) { Sound.sfx("win", 2); winFlag.set(data.win); }
+    await bigWin(Number(data.win));
+    busy = false; refreshButtons();
+  }
+
+  function buyDialog(mode, title, text) {
+    return async () => {
+      if (busy) return;
+      const ok = await Casino.confirmBox(title, text + "<br>Preis: <b>" + fmt(costOf(mode)) + "</b> (" + PRICE[mode === "buy_fs" ? "fs" : mode] + "× Einsatz).", "Für " + Casino.num(costOf(mode)) + " kaufen");
+      if (ok) spin(mode);
+    };
+  }
+  $("buyFs").onclick = buyDialog("buy_fs", "Freispiele kaufen?", "Du startest sofort <b>10 Freispiele</b> mit wachsenden Multiplikatoren.");
+  $("buyM1").onclick = buyDialog("mult1", "Felder markiert starten?", "Alle Felder sind von Anfang an markiert: Der erste Gewinn auf einem Feld macht sofort ein <b>×2</b>.");
+  $("buyM2").onclick = buyDialog("mult2", "Alle Felder ×2 starten?", "Jedes Feld startet mit <b>×2</b>. Der erste Gewinn verdoppelt es auf <b>×4</b>.");
+
+  $("spin").onclick = () => spin();
+  const fxc = new Casino.Particles($("fx"));
+  const winFlag = Casino.WinFlag(document.querySelector(".board"), $("winbox"));
+  Sound.controls($("snd"));
+  Sound.music("candy");
+  refreshButtons();
+  init();
+</script>
+</body>
+</html>

@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rentier-Rausch</title>
+<style>
+  :root { --gold:#ffd166; --cream:#f4f8ff; --muted:#a9bddb; --red:#e63946; --blue:#3b82f6; --green:#2fbf71; --yellow:#f9c22e; --bw: min(92vw, 470px); }
+  * { box-sizing: border-box; margin: 0; }
+  body { min-height: 100vh; color: var(--cream); font-family: "Trebuchet MS", system-ui, sans-serif; text-align: center; overflow-x: hidden; padding-bottom: 40px;
+    background: linear-gradient(#071533 0%, #0f2a58 45%, #1b4478 100%) fixed; }
+  .sky { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  .sky .moon { position: absolute; right: 10%; top: 6vh; width: 96px; height: 96px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffffff, #e8f0ff 60%, #b9c9e8); box-shadow: 0 0 70px 22px rgba(200,220,255,.28); }
+  .sky .aurora { position: absolute; left: -10%; right: -10%; top: 0; height: 40vh; background: linear-gradient(100deg, transparent 10%, rgba(70,255,190,.14) 30%, rgba(120,140,255,.14) 55%, rgba(255,120,220,.10) 75%, transparent 90%); filter: blur(24px); animation: aur 12s ease-in-out infinite alternate; }
+  @keyframes aur { to { transform: translateX(6%) skewX(-8deg); opacity: .6; } }
+  .sky .hill { position: absolute; bottom: -4vh; border-radius: 50% 50% 0 0; background: linear-gradient(#f3f8ff, #c9daf2); }
+  .sky .h1 { left: -10%; width: 60%; height: 20vh; } .sky .h2 { right: -12%; width: 70%; height: 26vh; background: linear-gradient(#e6f0ff, #b8cdea); }
+  .star { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #fff; animation: tw 3s ease-in-out infinite; }
+  @keyframes tw { 50% { opacity: .2; } }
+  .snow { position: absolute; top: -10px; color: #fff; opacity: .85; animation: fall linear infinite; user-select: none; }
+  @keyframes fall { to { transform: translate(40px, 110vh); } }
+  header, h1, .stage, .info { position: relative; z-index: 1; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 22px; background: rgba(0,0,0,.45); backdrop-filter: blur(6px); border-bottom: 3px solid var(--gold); }
+  a { color: var(--gold); font-weight: 700; }
+  .balance { border: 2px solid var(--gold); border-radius: 999px; padding: 6px 18px; color: var(--gold); font-weight: 800; background: rgba(0,0,0,.4); }
+  h1 { font-size: 2.5rem; margin: 20px 0 12px; color: #fff; text-shadow: 0 0 22px rgba(255,120,120,.55), 0 4px 0 rgba(0,0,0,.5); letter-spacing: 1px; }
+  .stage { display: flex; gap: 22px; justify-content: center; align-items: flex-start; flex-wrap: wrap; padding: 0 12px; }
+
+  .machine { position: relative; width: calc(var(--bw) + 40px); max-width: 100%; padding: 14px 20px 20px; border-radius: 26px;
+    background: linear-gradient(#7a1522, #3d0a12); border: 5px solid #e8b94a; box-shadow: 0 0 0 4px #8a1a28, 0 24px 50px rgba(0,0,0,.6), 0 0 50px rgba(255,120,120,.2); }
+  .machine.shake { animation: shake .45s; }
+  @keyframes shake { 20% { transform: translate(-5px, 3px); } 40% { transform: translate(5px, -3px); } 60% { transform: translate(-3px, 2px); } 80% { transform: translate(3px, -2px); } }
+
+  /* Rentier-Leiste */
+  .deers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+  .deer { position: relative; padding: 6px 4px 8px; border-radius: 14px; background: rgba(0,0,0,.32); border: 2px solid rgba(255,255,255,.12); transition: box-shadow .3s, border-color .3s; }
+  .deer .pic { width: 54px; height: 54px; margin: 0 auto; animation: bob 2.6s ease-in-out infinite; }
+  .deer:nth-child(2) .pic { animation-delay: -.7s; } .deer:nth-child(3) .pic { animation-delay: -1.4s; } .deer:nth-child(4) .pic { animation-delay: -2.1s; }
+  .deer .pic svg { width: 100%; height: 100%; overflow: visible; }
+  @keyframes bob { 50% { transform: translateY(-4px) rotate(2deg); } }
+  .deer.hop .pic { animation: hop .5s ease; }
+  @keyframes hop { 30% { transform: translateY(-14px) scale(1.18); } 60% { transform: translateY(0) scale(.95); } }
+  .deer .nm { font: 800 .72rem system-ui, sans-serif; margin-top: 2px; }
+  .deer .cm { font: 800 .8rem system-ui, sans-serif; color: var(--gold); }
+  .deer.up { border-color: var(--gold); box-shadow: 0 0 16px rgba(255,209,102,.6); }
+  .deer .tag { position: absolute; left: 50%; top: -8px; transform: translateX(-50%); white-space: nowrap; padding: 2px 10px; border-radius: 999px; font: 900 .75rem system-ui, sans-serif; color: #2a1a00; background: linear-gradient(var(--gold), #e09a1b); box-shadow: 0 3px 0 #8a5a08; opacity: 0; pointer-events: none; z-index: 3; }
+  .deer .tag.show { animation: tag 1.4s ease forwards; }
+  @keyframes tag { 0% { opacity: 0; transform: translate(-50%, 8px) scale(.6); } 15% { opacity: 1; transform: translate(-50%, -6px) scale(1.15); } 80% { opacity: 1; transform: translate(-50%, -10px) scale(1); } 100% { opacity: 0; transform: translate(-50%, -22px); } }
+
+  /* Spielfeld */
+  .board { position: relative; width: var(--bw); aspect-ratio: 1; margin: 0 auto; border-radius: 14px; overflow: hidden; background: linear-gradient(#0c2347, #123564); box-shadow: inset 0 0 0 3px #e8b94a, inset 0 0 30px rgba(0,0,0,.6); }
+  .cells { position: absolute; inset: 0; display: grid; grid-template: repeat(7, 1fr) / repeat(7, 1fr); }
+  .cell { background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+  .cell:nth-child(even) { background: rgba(255,255,255,.09); }
+  .tiles { position: absolute; inset: 0; }
+  .tile { position: absolute; left: 0; top: 0; width: calc(100% / 7); aspect-ratio: 1; padding: 2%; will-change: transform; }
+  .tile .in { position: relative; width: 100%; height: 100%; }
+  .tile svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 3px 3px rgba(0,0,0,.45)); overflow: visible; }
+  .tile .xv { position: absolute; left: 0; right: 0; top: 47%; font: 900 clamp(.7rem, 3.4vw, 1.1rem) "Arial Black", system-ui, sans-serif; color: #fff; text-shadow: 0 0 3px #000, 0 2px 0 rgba(0,0,0,.7), 0 0 8px rgba(0,0,0,.6); letter-spacing: -.5px; pointer-events: none; }
+  .tile .xv.sm { font-size: clamp(.55rem, 2.7vw, .85rem); }
+  .tile .mb { position: absolute; right: -2%; bottom: -2%; padding: 0 5px; border-radius: 9px; font: 900 clamp(.55rem, 2.6vw, .8rem) system-ui, sans-serif; color: #fff; background: #ff3b5c; border: 2px solid #fff; box-shadow: 0 2px 5px rgba(0,0,0,.5); font-style: normal; }
+  .tile .mb.pop { animation: mbpop .6s ease; }
+  @keyframes mbpop { 30% { transform: scale(1.9); } }
+  .tile.glow .in { animation: glow .4s ease infinite alternate; }
+  @keyframes glow { to { transform: scale(1.2); filter: brightness(1.4) drop-shadow(0 0 8px #fff); } }
+  .tile.out .in { animation: out .3s ease-in forwards; }
+  @keyframes out { to { transform: scale(0) rotate(160deg); opacity: 0; } }
+  .tile.mark .in { animation: mark .35s ease infinite alternate; }
+  @keyframes mark { to { transform: scale(1.18); filter: drop-shadow(0 0 10px var(--mc, #fff)) brightness(1.3); } }
+  .tile.hop .in { animation: thop .5s ease; }
+  @keyframes thop { 30% { transform: translateY(-16%) scale(1.2); } 60% { transform: translateY(0) scale(.95); } }
+  .tile.landed .in { animation: landed .5s ease; }
+  @keyframes landed { 0% { transform: scale(.2); filter: brightness(3); } 60% { transform: scale(1.3); } 100% { transform: scale(1); } }
+  .tile.goldy svg { animation: goldy 1s ease-in-out infinite alternate; }
+  @keyframes goldy { to { filter: drop-shadow(0 0 12px #ffd166) brightness(1.2); } }
+  .tile.xgift svg { animation: xg 1.4s ease-in-out infinite alternate; }
+  @keyframes xg { to { filter: drop-shadow(0 0 7px #fff) brightness(1.12); } }
+  #fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 6; }
+  .flyer { position: absolute; left: 0; top: 0; width: 36px; height: 36px; z-index: 7; pointer-events: none; will-change: transform, opacity; }
+  .flyer svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 6px rgba(255,255,255,.7)); }
+  .flyer .in { position: relative; width: 100%; height: 100%; }
+  .flyer .xv { position: absolute; left: 0; right: 0; top: 47%; font: 900 .8rem "Arial Black", system-ui, sans-serif; color: #fff; text-shadow: 0 0 3px #000; }
+  .ftxt { position: absolute; z-index: 8; pointer-events: none; font: 900 1.25rem system-ui, sans-serif; color: #fff; text-shadow: 0 2px 0 #000, 0 0 10px var(--gold); white-space: nowrap; animation: ft 1.2s ease-out forwards; }
+  .ftxt.big { font-size: 1.8rem; color: var(--gold); }
+  @keyframes ft { 0% { opacity: 0; transform: translate(-50%, 0) scale(.5); } 15% { opacity: 1; transform: translate(-50%, -10px) scale(1.2); } 100% { opacity: 0; transform: translate(-50%, -52px) scale(1); } }
+  .santa { position: absolute; left: 0; top: 0; z-index: 12; display: none; font-size: 2.3rem; white-space: nowrap; pointer-events: none; filter: drop-shadow(0 6px 8px rgba(0,0,0,.5)); will-change: transform; }
+  .toast { position: absolute; left: 0; right: 0; bottom: 5%; z-index: 9; display: none; justify-content: center; pointer-events: none; }
+  .toast span { padding: 10px 22px; border-radius: 16px; font: 900 1.25rem system-ui, sans-serif; background: rgba(0,0,0,.78); border: 2px solid var(--gold); color: #fff; text-shadow: 0 2px 0 #000; animation: toast 1.5s ease forwards; }
+  .toast.on { display: flex; }
+  @keyframes toast { 0% { opacity: 0; transform: scale(.5); } 15% { opacity: 1; transform: scale(1.1); } 85% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(.9) translateY(-14px); } }
+  .overlay { position: absolute; inset: 0; z-index: 10; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: radial-gradient(circle, rgba(120,20,40,.55), rgba(0,0,0,.84)); text-shadow: 0 4px 0 #000; }
+  .overlay.on { display: flex; animation: fade .3s; }
+  @keyframes fade { from { opacity: 0; } }
+  .overlay .huge { font-size: 3.4rem; font-weight: 900; color: var(--gold); letter-spacing: 2px; animation: pop 1.1s ease-in-out infinite alternate; }
+  .overlay .amt { font-size: 2.4rem; font-weight: 900; color: #fff; }
+  .overlay .sub { font-size: 1rem; }
+  @keyframes pop { to { transform: scale(1.1) rotate(-2deg); } }
+
+  /* Bedienung */
+  .bets { margin: 14px 0 8px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  button { font: 800 1rem "Trebuchet MS", system-ui, sans-serif; color: #2a1a00; background: linear-gradient(#ffe08a, #f0b43a); border: 0; border-radius: 12px; padding: 10px 18px; cursor: pointer; box-shadow: 0 4px 0 #a8741a; }
+  button:active { transform: translateY(3px); box-shadow: 0 1px 0 #a8741a; }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  button:disabled { background: #4a5a72; color: #93a3bb; box-shadow: none; cursor: not-allowed; }
+  .bets button { background: transparent; color: var(--gold); border: 2px solid var(--gold); box-shadow: none; padding: 6px 16px; }
+  .bets button.active { background: var(--gold); color: #2a1a00; }
+  .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+  .toggle { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 12px; border: 2px solid rgba(255,255,255,.25); background: rgba(0,0,0,.28); cursor: pointer; font: 700 .85rem system-ui, sans-serif; user-select: none; }
+  .toggle input { accent-color: var(--gold); width: 18px; height: 18px; }
+  .toggle.on { border-color: var(--gold); background: rgba(255,209,102,.16); }
+  .buy { font-size: .9rem; padding: 8px 14px; background: linear-gradient(#ff7a7a, #d62839); color: #fff; box-shadow: 0 4px 0 #7d0f1c; }
+  #spin { font-size: 1.5rem; padding: 14px 56px; }
+  #msg { min-height: 2.8em; margin-top: 8px; font: 700 1.1rem system-ui, sans-serif; }
+  .plus { color: #6ff0a0; font-weight: 800; } .minus { color: #ff7b7b; font-weight: 800; }
+  .total { font: 500 .95rem system-ui, sans-serif; color: var(--muted); }
+  .cost { font: 600 .85rem system-ui, sans-serif; color: var(--muted); }
+  .snd-btn { color: var(--gold); border-color: var(--gold); background: rgba(0,0,0,.4); }
+
+  .ctrl { position: sticky; top: 12px; width: 290px; padding: 14px; border-radius: 22px; background: linear-gradient(#17315c, #0b1b3a); border: 4px solid #e8b94a; box-shadow: 0 12px 30px rgba(0,0,0,.55); z-index: 1; text-align: center; }
+  .ctrl #msg { min-height: 2.6em; margin: 8px 0 4px; font-size: 1rem; }
+  .ctrl .bets { margin: 6px 0 6px; }
+  .ctrl .row { margin: 6px 0; }
+  @media (max-width: 900px) { .ctrl { order: 2; position: static; width: min(92vw, 500px); } }
+
+  .legend { width: 310px; text-align: left; background: linear-gradient(#17315c, #0b1b3a); border: 4px solid #e8b94a; border-radius: 20px; padding: 16px 18px; box-shadow: 0 12px 30px rgba(0,0,0,.5); font: .86rem/1.5 system-ui, sans-serif; }
+  .legend h3 { font: 800 1.05rem "Trebuchet MS", sans-serif; color: var(--gold); margin: 12px 0 6px; }
+  .legend h3:first-child { margin-top: 0; }
+  .maxwin { margin: 0 0 4px; padding: 10px 12px; text-align: center; border-radius: 12px; color: #2a1a00; background: linear-gradient(135deg, #ffe08a, #f0b43a); font: 900 1.1rem "Trebuchet MS", sans-serif; }
+  .maxwin small { display: block; font: 700 .8rem system-ui, sans-serif; }
+  .lg { display: grid; grid-template-columns: 38px 1fr; gap: 4px 10px; align-items: center; margin-bottom: 7px; }
+  .lg .ic { position: relative; width: 38px; height: 38px; } .lg .ic svg { width: 38px; height: 38px; overflow: visible; }
+  .lg .ic .xv { position: absolute; left: 0; right: 0; top: 46%; font: 900 .62rem "Arial Black", sans-serif; color: #fff; text-shadow: 0 0 2px #000; }
+  .legend table { width: 100%; border-collapse: collapse; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .legend td, .legend th { padding: 2px 4px; text-align: right; } .legend th { color: var(--muted); font-weight: 600; font-size: .75rem; } .legend td:first-child, .legend th:first-child { text-align: left; }
+  .info { margin: 22px auto 0; max-width: 560px; padding: 0 16px; font: .85rem/1.6 system-ui, sans-serif; color: var(--muted); text-align: left; }
+  @media (prefers-reduced-motion: reduce) { .snow, .deer .pic, .sky .aurora { animation: none; } }
+</style>
+</head>
+<body>
+<div class="sky" id="sky"><div class="aurora"></div><div class="moon"></div><div class="hill h1"></div><div class="hill h2"></div></div>
+
+<header>
+  <a href="index.html">← Zurück zum Menü</a>
+  <span><span class="balance" id="balance">…</span><span id="snd"></span> <small style="color:#a9bddb">v10</small></span>
+</header>
+
+<h1>🎅 Rentier-Rausch 🦌</h1>
+
+<div class="stage">
+  <aside class="ctrl">
+    <div id="winbox"></div>
+    <div id="msg" role="status"></div>
+    <div class="bets" id="bets"></div>
+    <div class="row">
+      <label class="toggle" id="anteBox"><input type="checkbox" id="ante"> 🛷 Mehr Schlitten <small>(+20 %)</small></label>
+      <label class="toggle" id="turboBox"><input type="checkbox" id="turbo"> ⚡ Turbo</label>
+    </div>
+    <div class="row"><button id="spin" disabled>Drehen</button></div>
+    <div class="row"><button class="buy" id="buy" disabled></button></div>
+    <div class="cost" id="cost"></div>
+    <div class="total">Gesamtbilanz: <span id="delta">…</span></div>
+  </aside>
+
+  <div class="machine" id="machine">
+    <div class="deers" id="deers"></div>
+    <div class="board" id="board">
+      <div class="cells" id="cells"></div>
+      <div class="tiles" id="tiles"></div>
+      <div class="toast" id="toast"></div>
+      <div class="overlay" id="overlay"></div>
+    </div>
+    <canvas id="fx"></canvas>
+    <div class="santa" id="santa">🦌🦌🦌🛷🎅</div>
+  </div>
+
+  <aside class="legend">
+    <div class="maxwin">MAX WIN 5.000×<small id="maxamount"></small></div>
+    <h3>So geht's</h3>
+    <p>Jedes Rentier sammelt alle Geschenke <b>seiner Farbe</b> ein, die direkt an ihm liegen (auch schräg). Neue Geschenke fallen nach und die Rentiere sammeln weiter, bis nichts mehr in Reichweite ist.</p>
+    <h3>Rentiere</h3>
+    <div class="lg"><span class="ic" id="lgd"></span><span>Es gibt vier Rentiere, je eins pro Farbe. Sie sammeln auch alle Sondersymbole und Multiplikator-Geschenke ein.</span></div>
+    <h3>Sondersymbole</h3>
+    <div class="lg"><span class="ic" id="lg9"></span><span><b>Schlitten</b>: Der Weihnachtsmann fliegt drüber und wirft 3 Multiplikator-Geschenke an zufällige Orte ab.</span></div>
+    <div class="lg"><span class="ic" id="lg10"></span><span><b>Wegweiser</b>: Alle Rentiere rennen weg und kommen an neuen Stellen wieder runter.</span></div>
+    <div class="lg"><span class="ic" id="lg11"></span><span><b>Weihnachtsbaum</b>: Alle Geschenke rundherum sind danach ×2 wert.</span></div>
+    <div class="lg"><span class="ic" id="lg12"></span><span><b>Glocke</b>: Alle Geschenke in der Farbe des einsammelnden Rentiers werden ×2 wert. Weitere Glocken steigern es noch.</span></div>
+    <h3>Multiplikator-Geschenke</h3>
+    <div class="lg"><span class="ic" id="lg13"></span><span>Zahlen <b>5× bis 1000×</b> deinen Einsatz, sobald ein Rentier sie einsammelt.</span></div>
+    <div class="lg"><span class="ic" id="lg14"></span><span><b>Goldenes MAX-WIN-Geschenk</b>: Das größte Geschenk von allen, es zahlt den Höchstgewinn.</span></div>
+    <h3>Geschenkwerte <small style="font:.72rem system-ui">(× Einsatz, pro Geschenk)</small></h3>
+    <table id="vals"></table>
+  </aside>
+</div>
+
+<div class="info">Mit „Mehr Schlitten“ (+20 %) erscheinen mehr Schlitten im Feld. Der Santa-Start beginnt mit allen vier Rentieren und einem Schlitten direkt daneben. Der Gesamtgewinn ist auf das 5.000-Fache des Einsatzes begrenzt.</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="audio.js?v=11"></script>
+<script src="common.js?v=11"></script>
+<script src="brand.js?v=11"></script>
+<script>
+  const { db, $, sleep, num, fmt, signed, cls, START } = Casino;
+
+  // Muss zur Datenbank-Funktion spin_xmas passen
+  const BASE = [0.039, 0.043, 0.049, 0.058];
+  const PRICE_BUY = 47;
+  const BETS = [10, 50, 100, 500];
+  const NAMES = ["", "Rot", "Blau", "Grün", "Gelb"];
+  const PAL = {
+    1: { m: "#e63946", d: "#9d1b27", l: "#ff9aa2", r: "#fff2cc", g: "#ff5a68" },
+    2: { m: "#3b82f6", d: "#1d4ba8", l: "#a6ccff", r: "#ffe08a", g: "#5aa0ff" },
+    3: { m: "#2fbf71", d: "#167a43", l: "#9af0bc", r: "#ff5d6c", g: "#4be08c" },
+    4: { m: "#f9c22e", d: "#b07d00", l: "#ffe590", r: "#d62839", g: "#ffd24a" }
+  };
+  const VCOL = { 5: "#8b5cf6", 10: "#6366f1", 25: "#d946ef", 50: "#f97316", 100: "#06b6d4", 1000: "#ef4444" };
+
+  // ---------- Grafiken (SVG)
+  const mixc = (a, b, t) => { const f = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)); const x = f(a), y = f(b); return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, "0")).join(""); };
+  function giftBody(main, dark, rib, extra) {
+    const lid = mixc(main, "#ffffff", 0.22);
+    return '<svg viewBox="0 0 100 100"><rect x="14" y="42" width="72" height="48" rx="6" fill="' + main + '" stroke="' + dark + '" stroke-width="3"/>' +
+      '<rect x="14" y="76" width="72" height="14" rx="6" fill="' + dark + '" opacity=".3"/>' +
+      '<rect x="9" y="30" width="82" height="20" rx="6" fill="' + lid + '" stroke="' + dark + '" stroke-width="3"/>' +
+      '<rect x="44" y="30" width="12" height="60" fill="' + rib + '" stroke="' + dark + '" stroke-opacity=".4" stroke-width="1.5"/>' +
+      '<path d="M50 30 C32 4 12 16 30 30Z" fill="' + rib + '" stroke="' + dark + '" stroke-opacity=".5" stroke-width="2"/><path d="M50 30 C68 4 88 16 70 30Z" fill="' + rib + '" stroke="' + dark + '" stroke-opacity=".5" stroke-width="2"/>' +
+      '<circle cx="50" cy="30" r="6.5" fill="' + rib + '" stroke="' + dark + '" stroke-opacity=".6" stroke-width="2"/>' +
+      '<rect x="19" y="47" width="7" height="28" rx="3.5" fill="#fff" opacity=".28"/>' + (extra || "") + '</svg>';
+  }
+  const giftSvg = c => giftBody(PAL[c].m, PAL[c].d, PAL[c].r);
+  const multSvg = v => {
+    const col = VCOL[v] || "#8b5cf6";
+    return giftBody(col, mixc(col, "#000000", 0.45), "#ffd166",
+      '<g fill="#fff6c8"><path d="M86 22 l2.5 6 6 2.5 -6 2.5 -2.5 6 -2.5 -6 -6 -2.5 6 -2.5z" opacity=".95"/><path d="M12 56 l2 4.5 4.5 2 -4.5 2 -2 4.5 -2 -4.5 -4.5 -2 4.5 -2z" opacity=".8"/></g>');
+  };
+  const goldSvg = () => '<svg viewBox="0 0 100 100"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3a6"/><stop offset=".5" stop-color="#ffc719"/><stop offset="1" stop-color="#b57a00"/></linearGradient></defs>' +
+    '<rect x="14" y="42" width="72" height="48" rx="6" fill="url(#gg)" stroke="#8a5a00" stroke-width="3"/><rect x="9" y="30" width="82" height="20" rx="6" fill="#ffe27a" stroke="#8a5a00" stroke-width="3"/>' +
+    '<rect x="44" y="30" width="12" height="60" fill="#d62839" stroke="#7d0f1c" stroke-width="1.5"/><path d="M50 30 C32 2 10 14 30 30Z" fill="#e63946" stroke="#7d0f1c" stroke-width="2"/><path d="M50 30 C68 2 90 14 70 30Z" fill="#e63946" stroke="#7d0f1c" stroke-width="2"/><circle cx="50" cy="30" r="6.5" fill="#ff5a68" stroke="#7d0f1c" stroke-width="2"/>' +
+    '<rect x="19" y="47" width="7" height="28" rx="3.5" fill="#fff" opacity=".45"/>' +
+    '<text x="29" y="66" text-anchor="middle" font-family="Arial Black, sans-serif" font-weight="900" font-size="11" fill="#5a3600">MAX</text><text x="71" y="66" text-anchor="middle" font-family="Arial Black, sans-serif" font-weight="900" font-size="11" fill="#5a3600">WIN</text></svg>';
+  function deerSvg(c) {
+    const p = PAL[c], ant = "#d9b27a";
+    return '<svg viewBox="0 0 100 100"><circle cx="50" cy="56" r="42" fill="' + p.g + '" opacity=".2"/>' +
+      '<g stroke="' + ant + '" stroke-width="5" stroke-linecap="round" fill="none"><path d="M36 32 C30 24 28 14 24 6"/><path d="M31 22 C26 22 20 20 16 15"/><path d="M34 27 C32 18 34 12 36 6"/>' +
+      '<path d="M64 32 C70 24 72 14 76 6"/><path d="M69 22 C74 22 80 20 84 15"/><path d="M66 27 C68 18 66 12 64 6"/></g>' +
+      '<ellipse cx="27" cy="40" rx="8" ry="4.5" transform="rotate(-28 27 40)" fill="#8b5a2b"/><ellipse cx="73" cy="40" rx="8" ry="4.5" transform="rotate(28 73 40)" fill="#8b5a2b"/>' +
+      '<ellipse cx="50" cy="56" rx="25" ry="27" fill="#a56c37"/><ellipse cx="50" cy="71" rx="15" ry="12" fill="#e3c08a"/>' +
+      '<circle cx="40" cy="52" r="4.5" fill="#1b1b1b"/><circle cx="60" cy="52" r="4.5" fill="#1b1b1b"/><circle cx="41.5" cy="50.5" r="1.6" fill="#fff"/><circle cx="61.5" cy="50.5" r="1.6" fill="#fff"/>' +
+      '<circle cx="50" cy="69" r="7.5" fill="' + p.m + '" stroke="' + p.d + '" stroke-width="2"/><circle cx="47.5" cy="66.5" r="2.2" fill="#fff" opacity=".8"/>' +
+      '<path d="M24 86 Q50 100 76 86 L73 96 Q50 108 27 96Z" fill="' + p.m + '" stroke="' + p.d + '" stroke-width="2"/><path d="M34 92 L33 100 M46 95 L45 103 M58 95 L57 103 M68 92 L67 100" stroke="#fff" stroke-width="2.5" opacity=".65" stroke-linecap="round"/></svg>';
+  }
+  const sleighSvg = () => '<svg viewBox="0 0 100 100"><path d="M8 84 C30 92 72 92 92 76 C97 72 92 66 88 70" stroke="#ffc83a" stroke-width="5" fill="none" stroke-linecap="round"/>' +
+    '<path d="M14 82 L26 82 M60 84 L72 82" stroke="#ffc83a" stroke-width="4" stroke-linecap="round"/>' +
+    '<path d="M16 54 L84 54 C86 72 72 82 50 82 L28 82 C20 80 14 70 16 54Z" fill="#d62839" stroke="#7d0f1c" stroke-width="3"/><path d="M84 54 C96 50 96 36 88 34" stroke="#ffc83a" stroke-width="5" fill="none" stroke-linecap="round"/>' +
+    '<path d="M20 62 L82 62" stroke="#ffc83a" stroke-width="3"/>' +
+    '<rect x="24" y="36" width="20" height="19" rx="3" fill="#3b82f6" stroke="#1d4ba8" stroke-width="2"/><rect x="32" y="36" width="4" height="19" fill="#ffe08a"/>' +
+    '<rect x="46" y="28" width="22" height="27" rx="3" fill="#2fbf71" stroke="#167a43" stroke-width="2"/><rect x="55" y="28" width="4" height="27" fill="#ff5d6c"/>' +
+    '<rect x="66" y="40" width="16" height="15" rx="3" fill="#f9c22e" stroke="#b07d00" stroke-width="2"/><rect x="72" y="40" width="4" height="15" fill="#d62839"/></svg>';
+  const signSvg = () => '<svg viewBox="0 0 100 100"><rect x="45" y="16" width="10" height="78" rx="3" fill="#8a5a2b" stroke="#5a3513" stroke-width="2"/><ellipse cx="50" cy="16" rx="9" ry="4" fill="#fff"/>' +
+    '<polygon points="16,24 66,24 80,35 66,46 16,46" fill="#e0a85c" stroke="#7a4a1c" stroke-width="3"/><polygon points="84,52 34,52 20,63 34,74 84,74" fill="#c98a46" stroke="#7a4a1c" stroke-width="3"/>' +
+    '<path d="M28 35 H60 M52 29 L60 35 L52 41" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M72 63 H40 M48 57 L40 63 L48 69" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const treeSvg = () => '<svg viewBox="0 0 100 100"><polygon points="50,10 74,42 26,42" fill="#1f9a50" stroke="#0f5a2c" stroke-width="2.5" stroke-linejoin="round"/><polygon points="50,28 80,64 20,64" fill="#1a8645" stroke="#0f5a2c" stroke-width="2.5" stroke-linejoin="round"/><polygon points="50,46 88,86 12,86" fill="#157339" stroke="#0f5a2c" stroke-width="2.5" stroke-linejoin="round"/>' +
+    '<rect x="43" y="86" width="14" height="10" fill="#6b3f1d"/>' +
+    '<polygon points="50,0 54,8 63,9 56,15 58,24 50,19 42,24 44,15 37,9 46,8" fill="#ffd24a" stroke="#b07d00" stroke-width="1.5"/>' +
+    '<circle cx="42" cy="40" r="3.5" fill="#e63946"/><circle cx="58" cy="52" r="3.5" fill="#3b82f6"/><circle cx="36" cy="66" r="3.5" fill="#ffd24a"/><circle cx="64" cy="74" r="3.5" fill="#e63946"/><circle cx="50" cy="62" r="3.5" fill="#fff"/><circle cx="28" cy="82" r="3.5" fill="#3b82f6"/><circle cx="72" cy="82" r="3.5" fill="#ffd24a"/>' +
+    '<path d="M30 40 Q40 46 50 40 M24 62 Q38 70 50 62 M18 84 Q34 90 50 84" stroke="#fff" stroke-width="2" fill="none" opacity=".6"/></svg>';
+  const bellSvg = () => '<svg viewBox="0 0 100 100"><defs><linearGradient id="bg2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffe27a"/><stop offset=".5" stop-color="#ffc719"/><stop offset="1" stop-color="#b57a00"/></linearGradient></defs>' +
+    '<path d="M50 14 C34 14 30 34 30 52 C30 64 22 70 16 78 L84 78 C78 70 70 64 70 52 C70 34 66 14 50 14Z" fill="url(#bg2)" stroke="#8a5a00" stroke-width="3" stroke-linejoin="round"/>' +
+    '<path d="M38 28 C34 40 34 50 36 60" stroke="#fff" stroke-width="4" fill="none" opacity=".55" stroke-linecap="round"/>' +
+    '<circle cx="50" cy="86" r="8" fill="#ffc719" stroke="#8a5a00" stroke-width="3"/><circle cx="50" cy="12" r="5" fill="none" stroke="#8a5a00" stroke-width="3"/>' +
+    '<path d="M50 20 C38 8 28 16 36 24Z M50 20 C62 8 72 16 64 24Z" fill="#e63946" stroke="#7d0f1c" stroke-width="2"/><circle cx="50" cy="21" r="4" fill="#ff5a68" stroke="#7d0f1c" stroke-width="1.5"/></svg>';
+  const STATIC = { 9: sleighSvg(), 10: signSvg(), 11: treeSvg(), 12: bellSvg(), 14: goldSvg() };
+  for (let c = 1; c <= 4; c++) { STATIC[c] = giftSvg(c); STATIC[c + 4] = deerSvg(c); }
+
+  let cmNow = [1, 1, 1, 1];
+  function renderItem(it) {
+    let h = it.ty === 13 ? multSvg(it.v) : STATIC[it.ty];
+    if (it.ty === 13) h += '<b class="xv' + (it.v >= 1000 ? " sm" : "") + '">' + it.v + '×</b>';
+    const mult = it.ty >= 1 && it.ty <= 4 ? it.m * cmNow[it.ty - 1] : (it.ty === 13 || it.ty === 14) ? it.m : 1;
+    if (mult > 1) h += '<i class="mb">×' + mult + '</i>';
+    return h;
+  }
+
+  // ---------- Aufbau
+  let turbo = false, bet = 10, balance = 0, busy = false, loggedIn = false;
+  const W = ms => sleep(turbo ? ms * 0.45 : ms);
+  const machine = $("machine"), board = $("board");
+  const fxc = new Casino.Particles($("fx"));
+  const winFlag = Casino.WinFlag($("board"), $("winbox"));
+
+  for (let i = 0; i < 40; i++) { const s = document.createElement("i"); s.className = "star"; s.style.left = Math.random() * 100 + "%"; s.style.top = Math.random() * 55 + "%"; s.style.animationDelay = (-Math.random() * 3) + "s"; $("sky").appendChild(s); }
+  for (let i = 0; i < 34; i++) { const s = document.createElement("span"); s.className = "snow"; s.textContent = "❄"; s.style.left = Math.random() * 100 + "%"; s.style.fontSize = (8 + Math.random() * 14) + "px"; s.style.animationDuration = (9 + Math.random() * 12) + "s"; s.style.animationDelay = (-Math.random() * 20) + "s"; $("sky").appendChild(s); }
+
+  for (let c = 1; c <= 4; c++) {
+    const d = document.createElement("div");
+    d.className = "deer"; d.dataset.c = c;
+    d.innerHTML = '<div class="tag"></div><div class="pic">' + STATIC[c + 4] + '</div><div class="nm">' + NAMES[c] + '</div><div class="cm"></div>';
+    $("deers").appendChild(d);
+  }
+  const deerEl = c => $("deers").children[c - 1];
+  function renderDeers(pulse) {
+    for (let c = 1; c <= 4; c++) { const el = deerEl(c); el.querySelector(".cm").textContent = "Geschenke ×" + cmNow[c - 1]; if (pulse === c) { el.classList.add("up"); setTimeout(() => el.classList.remove("up"), 1500); } }
+  }
+  renderDeers();
+  $("lgd").innerHTML = STATIC[5];
+  [9, 10, 11, 12, 14].forEach(t => $("lg" + t).innerHTML = STATIC[t]);
+  $("lg13").innerHTML = multSvg(25) + '<b class="xv">25×</b>';
+  for (let i = 0; i < 49; i++) { const d = document.createElement("div"); d.className = "cell"; $("cells").appendChild(d); }
+  $("vals").innerHTML = '<tr><th></th>' + [1, 2, 3, 4].map(c => '<th>' + NAMES[c] + '</th>').join("") + '</tr>' +
+    '<tr><td>×Einsatz</td>' + BASE.map(b => '<td>' + String(b).replace(".", ",") + '</td>').join("") + '</tr>';
+
+  // ---------- Kacheln
+  const tiles = Array(49).fill(null);
+  const pos = (r, c) => "translate(" + (c * 100) + "%," + (r * 100) + "%)";
+  const itemAt = (A, i) => ({ ty: A.ty[i], v: A.v[i], m: A.m[i] });
+  function classFor(it) { return "tile" + (it.ty === 14 ? " goldy" : it.ty === 13 ? " xgift" : ""); }
+  function makeTile(r, c, it, fromRow, delay) {
+    const t = document.createElement("div");
+    t.className = classFor(it);
+    t.innerHTML = '<div class="in">' + renderItem(it) + '</div>';
+    t.style.transition = "none";
+    t.style.transform = pos(fromRow, c);
+    $("tiles").appendChild(t);
+    if (fromRow !== r) {
+      void t.offsetWidth;
+      t.style.transition = "transform " + (turbo ? 0.3 : 0.62) + "s cubic-bezier(.34,1.35,.5,1) " + (delay * (turbo ? 0.5 : 1)) + "ms";
+      t.style.transform = pos(r, c);
+    }
+    const o = { el: t, it: { ...it } };
+    tiles[r * 7 + c] = o;
+    return o;
+  }
+  function setItem(i, it, cls2) {
+    const o = tiles[i];
+    if (!o) return makeTile(Math.floor(i / 7), i % 7, it, Math.floor(i / 7), 0);
+    o.it = { ...it }; o.el.className = classFor(it) + (cls2 ? " " + cls2 : "");
+    o.el.querySelector(".in").innerHTML = renderItem(it);
+    return o;
+  }
+  function refreshBadges(onlyColor) {
+    tiles.forEach(o => {
+      if (!o) return;
+      const ty = o.it.ty;
+      if (!((ty >= 1 && ty <= 4) || ty === 13 || ty === 14)) return;
+      const before = o.el.querySelector(".mb");
+      o.el.querySelector(".in").innerHTML = renderItem(o.it);
+      const after = o.el.querySelector(".mb");
+      if (after && (!before || before.textContent !== after.textContent)) after.classList.add("pop");
+    });
+  }
+  function dropAll(A) {
+    for (let i = 0; i < 49; i++) { const r = Math.floor(i / 7), c = i % 7; makeTile(r, c, itemAt(A, i), r - 8, c * 45 + (6 - r) * 40); }
+  }
+  async function clearBoard() {
+    let any = false;
+    for (let i = 0; i < 49; i++) {
+      const o = tiles[i]; if (!o) continue; any = true;
+      o.el.style.transition = "transform .45s ease-in " + ((i % 7) * 20) + "ms";
+      o.el.style.transform = pos(Math.floor(i / 7) + 8, i % 7);
+      tiles[i] = null; setTimeout(() => o.el.remove(), 800);
+    }
+    if (any) await W(480);
+  }
+  function tumble(A) {
+    for (let c = 0; c < 7; c++) {
+      let w = 6;
+      for (let r = 6; r >= 0; r--) {
+        const o = tiles[r * 7 + c];
+        if (!o) continue;
+        tiles[r * 7 + c] = null; tiles[w * 7 + c] = o;
+        o.el.style.transition = "transform " + (turbo ? 0.25 : 0.5) + "s cubic-bezier(.34,1.3,.5,1) " + (c * 25) + "ms";
+        o.el.style.transform = pos(w, c);
+        w--;
+      }
+      for (let r = w; r >= 0; r--) makeTile(r, c, itemAt(A, r * 7 + c), r - (w + 1), c * 25);
+    }
+  }
+  // Sicherheitsnetz: Feld immer exakt wie von der Datenbank gemeldet
+  function syncBoard(A) {
+    for (let i = 0; i < 49; i++) {
+      const it = itemAt(A, i), o = tiles[i];
+      if (!o) { makeTile(Math.floor(i / 7), i % 7, it, Math.floor(i / 7), 0); continue; }
+      if (o.it.ty !== it.ty || o.it.v !== it.v || o.it.m !== it.m) setItem(i, it);
+    }
+  }
+
+  // ---------- Koordinaten und Effekte
+  const mrect = () => machine.getBoundingClientRect();
+  function cellCenter(i) {
+    const br = board.getBoundingClientRect(), m = mrect(), cs = br.width / 7;
+    return { x: br.left - m.left + (i % 7 + 0.5) * cs, y: br.top - m.top + (Math.floor(i / 7) + 0.5) * cs };
+  }
+  function floatText(x, y, text, kind) {
+    const d = document.createElement("div"); d.className = "ftxt " + (kind || "");
+    d.textContent = text; d.style.left = x + "px"; d.style.top = y + "px"; machine.appendChild(d);
+    setTimeout(() => d.remove(), 1300);
+  }
+  function flyHtml(from, to, html, delay, size, dur0) {
+    const f = document.createElement("div"); f.className = "flyer"; f.innerHTML = html; machine.appendChild(f);
+    const s = size || 36, x0 = from.x - s / 2, y0 = from.y - s / 2, x1 = to.x - s / 2, y1 = to.y - s / 2;
+    const mx = (x0 + x1) / 2 + (Math.random() - 0.5) * 80, my = Math.min(y0, y1) - 30 - Math.random() * 40;
+    const dur = dur0 || (turbo ? 380 : 700);
+    f.style.width = f.style.height = s + "px";
+    const a = f.animate([
+      { transform: "translate(" + x0 + "px," + y0 + "px) scale(1)", opacity: 1 },
+      { transform: "translate(" + mx + "px," + my + "px) scale(1.1)", opacity: 1, offset: 0.5 },
+      { transform: "translate(" + x1 + "px," + y1 + "px) scale(.4)", opacity: .9 }
+    ], { duration: dur, delay: delay * (turbo ? 0.5 : 1), easing: "cubic-bezier(.4,0,.6,1)", fill: "both" });
+    a.onfinish = () => f.remove();
+    return a;
+  }
+  const deerPicCenter = c => { const r = deerEl(c).querySelector(".pic").getBoundingClientRect(), m = mrect(); return { x: r.left - m.left + r.width / 2, y: r.top - m.top + r.height / 2 }; };
+  function toast(text) {
+    const t = $("toast"); t.innerHTML = "<span></span>"; t.firstChild.textContent = text; t.classList.add("on");
+    setTimeout(() => t.classList.remove("on"), 1500);
+  }
+  function shake() { machine.classList.remove("shake"); void machine.offsetWidth; machine.classList.add("shake"); }
+  function hopDeer(c) { const e = deerEl(c); e.classList.remove("hop"); void e.offsetWidth; e.classList.add("hop"); }
+  function tagDeer(c, text) { const t = deerEl(c).querySelector(".tag"); t.textContent = text; t.classList.remove("show"); void t.offsetWidth; t.classList.add("show"); }
+  function hopTile(i) { const o = tiles[i]; if (!o) return; o.el.classList.remove("hop"); void o.el.offsetWidth; o.el.classList.add("hop"); setTimeout(() => o && o.el.classList.remove("hop"), 600); }
+
+  // ---------- Weihnachtsmann-Flug
+  async function santaFlight(drops) {
+    Sound.sfx("sleigh"); Sound.mood("bonus");
+    toast("🎅 Der Weihnachtsmann kommt!");
+    await W(500);
+    const m = mrect(), br = board.getBoundingClientRect();
+    const bx = br.left - m.left, bw = br.width, cs = bw / 7;
+    const y = br.top - m.top + cs * 0.55;
+    const T = turbo ? 1200 : 2100, el = $("santa");
+    el.style.display = "block";
+    const w = el.offsetWidth || 170, x0 = bx - w - 30, x1 = bx + bw + 30;
+    const a = el.animate([
+      { transform: "translate(" + x0 + "px," + (y - 20) + "px) scaleX(-1)" },
+      { transform: "translate(" + ((x0 + x1) / 2) + "px," + (y - 34) + "px) scaleX(-1)", offset: .5 },
+      { transform: "translate(" + x1 + "px," + (y - 20) + "px) scaleX(-1)" }
+    ], { duration: T, easing: "linear", fill: "forwards" });
+    const t0 = performance.now();
+    const trail = setInterval(() => {
+      const f = Math.min(1, (performance.now() - t0) / T), cx = x0 + (x1 - x0) * f - w * 0.5;
+      fxc.burst(cx + 40, y, ["#ffffff", "#ffe9a8", "#9fd4ff"], 3, 50, { life: .7, size: 3, shape: "star" });
+    }, 70);
+    const landings = drops.map(d => {
+      const i = d.cell - 1, cc = cellCenter(i);
+      const f = Math.max(0, Math.min(1, (cc.x - (x0 + w * 0.3)) / ((x1 - w * 0.3) - (x0 + w * 0.3))));
+      const tDrop = f * T;
+      return new Promise(res => setTimeout(() => {
+        const it = { ty: d.ty, v: d.v, m: 1 };
+        const f2 = document.createElement("div"); f2.className = "flyer";
+        f2.innerHTML = '<div class="in">' + renderItem(it) + '</div>'; machine.appendChild(f2);
+        const s = cs * 0.8; f2.style.width = f2.style.height = s + "px";
+        const sx = cc.x - s / 2, sy0 = y - s / 2 + 10, sy1 = cc.y - s / 2;
+        const an = f2.animate([
+          { transform: "translate(" + sx + "px," + sy0 + "px) scale(.4) rotate(-20deg)", opacity: 1 },
+          { transform: "translate(" + sx + "px," + sy1 + "px) scale(1) rotate(8deg)", opacity: 1 }
+        ], { duration: turbo ? 260 : 480, easing: "cubic-bezier(.5,0,.8,.6)", fill: "forwards" });
+        an.onfinish = () => {
+          f2.remove();
+          const o = setItem(i, it, "landed"); setTimeout(() => { if (o) o.el.classList.remove("landed"); }, 700);
+          Sound.sfx("thud"); fxc.ring(cc.x, cc.y, "#ffd166", 70, .45);
+          fxc.burst(cc.x, cc.y, ["#fff", "#ffd166"], 10, 150, { life: .6, size: 4, shape: "star" });
+          res();
+        };
+      }, tDrop));
+    });
+    await Promise.all(landings);
+    await new Promise(r => { const left = T - (performance.now() - t0); setTimeout(r, Math.max(0, left)); });
+    clearInterval(trail); a.cancel(); el.style.display = "none";
+    await W(300);
+    Sound.sfx("mult");
+  }
+
+  // ---------- Wegweiser: Rentiere rennen weg und kommen neu runter
+  async function runRoute(rt, post) {
+    toast("🪧 Die Rentiere rennen los!");
+    Sound.sfx("run");
+    for (const c of rt.from) {
+      const i = c - 1, o = tiles[i]; if (!o) continue;
+      const r = Math.floor(i / 7), col = i % 7;
+      o.el.style.transition = "transform .75s cubic-bezier(.5,0,.9,.6)";
+      o.el.style.transform = pos(r, col < 3 ? -9 : col > 3 ? 15 : (Math.random() < .5 ? -9 : 15));
+      const rem = o; tiles[i] = null; setTimeout(() => rem.el.remove(), 900);
+    }
+    await W(800);
+    for (const c of rt.from) { const i = c - 1; makeTile(Math.floor(i / 7), i % 7, itemAt(post, i), Math.floor(i / 7) - 1, 0); }
+    await W(300);
+    let n = 0;
+    for (const c of rt.to) {
+      const i = c - 1, o = tiles[i];
+      if (o) { o.el.classList.add("out"); const rem = o; tiles[i] = null; setTimeout(() => rem.el.remove(), 320); }
+      const r = Math.floor(i / 7);
+      makeTile(r, i % 7, itemAt(post, i), r - 9, n * 130);
+      Sound.sfx("drop", 0, 0.3 + n * 0.13 * (turbo ? .5 : 1)); n++;
+    }
+    await W(1100 + n * 130);
+    Sound.sfx("chirp");
+  }
+
+  // ---------- Ablauf eines Schritts
+  async function playStep(st, state) {
+    // 1) Glocken
+    for (const b of st.bells) {
+      const i = b.cell - 1, p = cellCenter(i);
+      const o = tiles[i]; if (o) { o.el.classList.add("mark"); o.el.style.setProperty("--mc", "#ffd166"); }
+      Sound.sfx("jingle");
+      fxc.ring(p.x, p.y, "#ffd166", 90, .5); fxc.burst(p.x, p.y, ["#ffd166", "#fff"], 16, 200, { life: .7, size: 4, shape: "star" });
+      cmNow[b.color - 1] = b.cm;
+      hopDeer(b.color); tagDeer(b.color, "🔔 ×" + b.cm); renderDeers(b.color);
+      toast("🔔 " + NAMES[b.color] + ": Geschenke ×" + b.cm);
+      refreshBadges();
+      await W(950);
+      if (o) o.el.classList.remove("mark");
+    }
+    // 2) Weihnachtsbaeume
+    for (const tr of st.trees) {
+      const i = tr.cell - 1, p = cellCenter(i);
+      const o = tiles[i]; if (o) { o.el.classList.add("mark"); o.el.style.setProperty("--mc", "#6dff9b"); }
+      Sound.sfx("tree");
+      fxc.ring(p.x, p.y, "#6dff9b", 130, .6);
+      toast("🎄 Geschenke rundherum ×2");
+      tr.cells.forEach(c => {
+        const t = tiles[c - 1]; if (!t) return;
+        t.it.m = Math.min(8, t.it.m * 2);
+        const q = cellCenter(c - 1); fxc.burst(q.x, q.y, ["#6dff9b", "#fff"], 8, 140, { life: .6, size: 4, shape: "star" });
+      });
+      refreshBadges();
+      await W(950);
+      if (o) o.el.classList.remove("mark");
+    }
+    // 3) Einsammeln
+    const hasSleigh = st.col.some(c => c.ty === 9), hasRoute = st.col.some(c => c.ty === 10);
+    let k = 0, coins = 0;
+    for (const c of st.col) {
+      const i = c.cell - 1, o = tiles[i]; if (!o) continue;
+      o.el.classList.add("glow");
+      const from = cellCenter(i), by = cellCenter(c.by - 1);
+      hopTile(c.by - 1);
+      if (c.ty >= 1 && c.ty <= 4 || c.ty === 13 || c.ty === 14) {
+        flyHtml(from, by, '<div class="in">' + renderItem({ ...o.it, m: 1 }) + '</div>', k * 45, 34);
+        const money = Math.round(c.pay * bet);
+        if (money > 0) floatText(from.x, from.y, "+" + num(money), c.ty >= 13 ? "big" : "");
+        if (c.ty === 13 || c.ty === 14) { Sound.sfx("mult"); fxc.burst(from.x, from.y, ["#ffd166", "#fff", "#ff7aa8"], 26, 260, { life: .9, size: 5, shape: "star" }); fxc.ring(from.x, from.y, "#ffd166", 110, .5); }
+        else if (coins++ < 4) Sound.sfx("coin", 0, coins * 0.06);
+      } else {
+        fxc.burst(from.x, from.y, ["#fff", "#9fd4ff"], 10, 150, { life: .6, size: 4, shape: "star" });
+        if (c.ty === 12 || c.ty === 11) { /* Ton kam schon */ } else Sound.sfx("pop");
+      }
+      k++;
+    }
+    Sound.sfx("win", Math.min(4, 1 + Math.floor(k / 3)));
+    const stepMoney = Math.round(Number(st.pay) * bet);
+    state.running += stepMoney;
+    if (stepMoney > 0) { $("msg").innerHTML = 'Gewinn bisher: <span class="plus">' + fmt(state.running) + '</span>'; winFlag.set(state.running); }
+    await W(780);
+    // 4) Verschwinden und nachfallen
+    for (const c of st.col) { const o = tiles[c.cell - 1]; if (o) { o.el.classList.remove("glow"); o.el.classList.add("out"); } }
+    await W(320);
+    for (const c of st.col) { const i = c.cell - 1, o = tiles[i]; if (o) { o.el.remove(); tiles[i] = null; } }
+    tumble(st.mid);
+    Sound.sfx("tumble");
+    await W(840);
+    // 5) Weihnachtsmann
+    if (st.santa.length) await santaFlight(st.santa);
+    // 6) Wegweiser
+    if (st.route) await runRoute(st.route, st.post);
+    syncBoard(st.post);
+    cmNow = st.cm.slice(); renderDeers();
+    if (hasSleigh || hasRoute) Sound.mood("base");
+  }
+
+  // ---------- Bedienung
+  const costOf = mode => mode === "ante" ? bet * 6 / 5 : mode === "buy" ? bet * PRICE_BUY : bet;
+  const normalMode = () => $("ante").checked ? "ante" : "normal";
+  function renderBets() {
+    $("bets").innerHTML = "";
+    BETS.forEach(b => {
+      const btn = document.createElement("button");
+      btn.textContent = b; btn.className = b === bet ? "active" : "";
+      btn.onclick = () => { if (!busy) { bet = b; renderBets(); renderInfo(); } };
+      $("bets").appendChild(btn);
+    });
+  }
+  function renderInfo() {
+    $("maxamount").textContent = "= " + fmt(5000 * bet) + " bei " + bet + " Einsatz";
+    $("buy").textContent = "🛷 Santa-Start kaufen: " + fmt(costOf("buy"));
+    $("cost").textContent = "Kosten pro Spin: " + fmt(costOf(normalMode()));
+    $("anteBox").classList.toggle("on", $("ante").checked);
+    $("turboBox").classList.toggle("on", $("turbo").checked);
+    const free = !busy && loggedIn;
+    $("spin").disabled = !(free && balance >= costOf(normalMode()));
+    $("buy").disabled = !(free && balance >= costOf("buy"));
+  }
+  $("ante").onchange = renderInfo;
+  $("turbo").onchange = () => { turbo = $("turbo").checked; renderInfo(); };
+  function showDelta() { const d = balance - START; $("delta").className = cls(d); $("delta").textContent = signed(d) + " 💰"; }
+
+  async function bigWin(win) {
+    const x = win / bet;
+    if (x < 15) return;
+    const label = x >= 5000 ? "MAX WIN!" : x >= 100 ? "MEGA WIN!" : x >= 40 ? "SUPER WIN!" : "BIG WIN!";
+    Sound.sfx("big");
+    $("overlay").innerHTML = '<div class="huge">' + label + '</div><div class="amt" id="ovamt">0</div><div class="sub">' + Math.round(x) + '× Einsatz</div>';
+    $("overlay").classList.add("on");
+    fxc.confetti(machine.clientWidth, 120, ["#ffd166", "#e63946", "#2fbf71", "#3b82f6", "#fff"]);
+    const t0 = performance.now(), dur = turbo ? 900 : 1800;
+    await new Promise(res => { const f = t => { const k = Math.min(1, (t - t0) / dur); $("ovamt").textContent = num(Math.round(win * k)) + " 💰"; if (k < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
+    await W(1400);
+    $("overlay").classList.remove("on");
+  }
+
+  async function spin(mode) {
+    if (busy || !loggedIn) return;
+    mode = mode || normalMode();
+    const cost = costOf(mode);
+    if (balance < cost) { $("msg").textContent = "Nicht genug Guthaben."; return; }
+    busy = true; renderInfo(); $("msg").textContent = "";
+    Sound.unlock(); Sound.sfx("spin"); winFlag.hide();
+    const { data, error } = await db.rpc("spin_xmas", { p_bet: bet, p_mode: mode });
+    if (error) { $("msg").textContent = "Fehler: " + error.message; busy = false; renderInfo(); return; }
+    balance -= cost; $("balance").textContent = fmt(balance);
+    const state = { running: 0 };
+
+    await clearBoard();
+    Sound.mood("base");
+    cmNow = [1, 1, 1, 1]; renderDeers();
+    dropAll(data.grid0);
+    Sound.sfx("drop"); Sound.sfx("drop", 0, 0.12); Sound.sfx("drop", 0, 0.24);
+    await W(1250);
+    if (mode === "buy") { toast("🛷 Santa-Start!"); Sound.sfx("bonus"); await W(900); }
+
+    for (const st of data.steps) await playStep(st, state);
+
+    Sound.mood("base");
+    balance = Number(data.balance); $("balance").textContent = fmt(balance); showDelta();
+    const net = Number(data.win) - Number(data.cost);
+    $("msg").innerHTML = data.win > 0
+      ? 'Auszahlung ' + fmt(data.win) + ' <span class="' + cls(net) + '">(' + signed(net) + ')</span>' + (Number(data.win) >= 5000 * bet ? " 🏆 MAX WIN!" : "")
+      : 'Leider nichts <span class="minus">(' + signed(-data.cost) + ')</span>';
+    if (data.win > 0) { Sound.sfx("win", 2); winFlag.set(data.win); } else Sound.sfx("lose");
+    await bigWin(Number(data.win));
+    busy = false; renderInfo();
+  }
+
+  $("spin").onclick = () => spin();
+  $("buy").onclick = async () => {
+    if (busy) return;
+    const ok = await Casino.confirmBox("Santa-Start kaufen?",
+      "Alle vier Rentiere stehen auf dem Feld und direkt daneben liegt ein <b>Schlitten</b>. Der Weihnachtsmann wirft sofort <b>3 Multiplikator-Geschenke</b> ab.<br>Preis: <b>" + fmt(costOf("buy")) + "</b> (" + PRICE_BUY + "× Einsatz).", "Für " + num(costOf("buy")) + " kaufen");
+    if (ok) spin("buy");
+  };
+
+  Sound.controls($("snd"));
+  Sound.music("xmas");
+  renderBets();
+  const idle = { ty: Array(49).fill(0), v: Array(49).fill(0), m: Array(49).fill(1) };
+  for (let i = 0; i < 49; i++) idle.ty[i] = [1, 2, 3, 4][(i * 3 + Math.floor(i / 7)) % 4];
+  for (let i = 0; i < 49; i++) makeTile(Math.floor(i / 7), i % 7, itemAt(idle, i), Math.floor(i / 7), 0);
+  renderInfo();
+
+  (async () => {
+    const a = await Casino.auth();
+    if (a.state !== "ok") { $("balance").textContent = a.state === "none" ? "Nicht angemeldet" : "Fehler"; $("msg").innerHTML = a.message; return; }
+    loggedIn = true; balance = a.balance; $("balance").textContent = fmt(balance); showDelta(); renderInfo();
+  })();
+</script>
+</body>
+</html>
