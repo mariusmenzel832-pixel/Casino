@@ -234,7 +234,7 @@
     <h3>Zusatzoptionen</h3>
     <ul>
       <li><b>Mehr Steckbriefe:</b> +25 % Einsatz, dafür erscheinen mehr 📜 im Hauptspiel.</li>
-      <li><b>Freispiele kaufen:</b> Duell-Freispiele (47× Einsatz) oder Showdown (97× Einsatz).</li>
+      <li><b>Freispiele kaufen:</b> Duell-Freispiele (37× Einsatz) oder Showdown (74× Einsatz).</li>
     </ul>
     <h3>Freispiele</h3>
     <ul>
@@ -264,10 +264,10 @@
   // Symbole: 1 Pik, 2 Herz, 3 Karo, 4 Kreuz, 5 Hufeisen, 6 Stiefel, 7 Whiskey, 8 Revolver, 9 Goldsack, 10 Sheriff, 11 Outlaw, 12 Steckbrief
   const NAMES = ["", "Pik", "Herz", "Karo", "Kreuz", "Hufeisen", "Stiefel", "Whiskey", "Revolver", "Goldsack"];
   const PT = [null, [.05,.12,.30], [.05,.12,.30], [.06,.15,.38], [.06,.15,.38], [.08,.20,.50], [.10,.30,.80], [.16,.50,1.40], [.24,.80,2.40], [.40,1.40,4.00]];
-  const KBASE = 0.16;                     // Auszahlungsfaktor, steht so in der Datenbank
+  const KBASE = 0.48;                     // Auszahlungsfaktor, steht so in der Datenbank
   const SCAT = [0, 0, 0, 1, 3, 10];
   const BETS = [10, 50, 100, 500];
-  const PRICE = { buy3: 47, buy4: 97 };
+  const PRICE = { buy3: 37, buy4: 74 };
   let bet = 50, balance = 0, busy = false, loggedIn = false, runWin = 0, fast = false;
 
   // ---------------------------------------------------------------- Figuren (SVG)
