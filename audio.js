@@ -1,6 +1,6 @@
 // Ton-System fuer alle Slots: Musik und Effekte werden live im Browser erzeugt (Web Audio),
 // es werden also keine Audio-Dateien gebraucht. Alles kostenlos.
-// Benutzung: Sound.unlock() beim ersten Klick, Sound.music("candy" | "book" | "pirots" | "xmas"),
+// Benutzung: Sound.unlock() beim ersten Klick, Sound.music("candy" | "book" | "pirots" | "xmas" | "western"),
 // Sound.mood("bonus" | "base"), Sound.sfx("win", 2) usw.
 (function (global) {
   "use strict";
@@ -130,6 +130,11 @@
         [76,0,79,0, 84,0,79,0, 81,0,79,0, 77,0,0,0],
         [74,0,77,0, 81,0,77,0, 79,0,83,0, 81,0,0,0],
         [72,0,79,0, 76,0,72,0, 67,0,71,0, 72,0,0,0]],
+      western: [
+        [64,0,0,67, 0,0,69,0, 71,0,0,0, 69,0,67,0],
+        [64,0,0,67, 0,0,71,0, 74,0,0,0, 71,0,69,0],
+        [69,0,0,72, 0,0,71,0, 69,0,0,0, 67,0,64,0],
+        [67,0,0,64, 0,0,66,0, 64,0,0,0, 0,0,0,0]],
       pirots: [
         [79,0,81,0, 83,0,0,79, 0,81,0,83, 86,0,0,0],
         [84,0,83,0, 81,0,0,79, 0,81,0,84, 83,0,0,0],
@@ -205,6 +210,32 @@
           if (bonus) {
             E.pluck(t, tri[s % 3] + 24, sp * 1.3, 0.045, { type: "sine", wet: 0.3 });
             if (s % 4 === 0) E.kick(t, 0.24);
+          }
+        }
+      },
+      // Western: E-Moll, Twang-Gitarre im Galopp, Pfeif-Melodie, Trommel wie ein Herzschlag
+      western: {
+        bpm: 100,
+        step(k, t, sp, bonus) {
+          const bar = Math.floor(k / 16) % 8, s = k % 16, pr = bar % 4;
+          const roots = [40, 45, 43, 40];                       // E, A, G, E
+          const chord = [[52,55,59], [57,60,64], [55,59,62], [52,55,59]][pr];
+          const root = roots[pr];
+          if (s === 0) E.pad(t, chord.map(n => n - 12), sp * 16, 0.028, 800);
+          // Galopp-Gitarre: Achtel, Achtel, Pause (kurz-kurz-lang)
+          if ([0, 1, 3, 4, 6, 8, 9, 11, 12, 14].includes(s))
+            E.pluck(t, (s % 3 === 0 ? root + 12 : chord[s % 3] - 12 + 12), sp * 1.4, 0.13, { type: "sawtooth", lp: 1700, q: 2, h2: 2, h2v: 0.12, wet: 0.2 });
+          if (s === 0 || s === 6 || s === 8 || s === 14) E.pluck(t, root, sp * 3, 0.32, { type: "sine", h2: 2, h2v: 0.3 });
+          if (s === 0 || s === 8) E.kick(t, 0.34);
+          if (s === 6 || s === 14) E.kick(t, 0.2);
+          if (s === 4 || s === 12) E.clap(t, 0.07);
+          if (s % 2 === 0) E.hat(t, 0.02);
+          const mel = MEL.western[pr][s];
+          if (mel) E.pluck(t, mel + 12, sp * 4.2, 0.15, { type: "sine", h2: 2, h2v: 0.2, vib: true, wet: 0.45 });
+          if (s === 15 && bar % 4 === 3) E.tone(t, 330, 330, sp * 2, 0.04, "triangle", { wet: 0.4 });
+          if (bonus) {
+            if (s % 2 === 0) E.tek(t, 0.07);
+            if (s === 0 || s === 10) E.bell(t, 88, 0.07, 1.6);
           }
         }
       },
@@ -297,6 +328,20 @@
       run: t => { for (let i = 0; i < 9; i++) E.tone(t + i * 0.055, 110 + (i % 2) * 30, 70, 0.06, 0.2, "sine"); E.noise(t, 0.5, 0.07, { type: "bandpass", f: 1800, f2: 4500, q: 1 }); },
       tree: t => { [67, 72, 76, 79, 84].forEach((m, i) => E.bell(t + i * 0.08, m + 12, 0.13, 1.2)); E.tone(t, 300, 900, 0.4, 0.06, "triangle", { wet: 0.3 }); },
       mult: t => { [72, 76, 79, 84, 88].forEach((m, i) => E.bell(t + i * 0.07, m + 12, 0.17, 1.4)); E.tone(t, 200, 1200, 0.4, 0.08, "sawtooth", { lp: 2600 }); },
+      shot: t => {
+        E.noise(t, 0.35, 0.55, { type: "lowpass", f: 5000, f2: 120, q: 0.6, wet: 0.5 });
+        E.tone(t, 220, 40, 0.3, 0.5, "sine", { glide: 0.7 });
+        E.noise(t, 0.04, 0.4, { f: 3000 });
+        E.noise(t + 0.09, 0.6, 0.1, { type: "bandpass", f: 900, f2: 300, q: 0.6, wet: 0.7 });
+      },
+      ricochet: t => { E.tone(t, 2400, 700, 0.35, 0.09, "sawtooth", { lp: 3500, wet: 0.4 }); E.noise(t, 0.04, 0.1, { f: 4500 }); },
+      toll: t => { E.bell(t, 55, 0.28, 3.0); E.bell(t, 62, 0.1, 2.4); },
+      tense: t => { E.tone(t, 90, 140, 1.6, 0.09, "sawtooth", { lp: 400, a: 0.4 }); for (let i = 0; i < 6; i++) E.tek(t + i * 0.26, 0.05); },
+      draw: t => { E.noise(t, 0.12, 0.2, { type: "bandpass", f: 3000, f2: 7000, q: 2 }); E.tone(t, 800, 1400, 0.1, 0.07, "triangle"); },
+      whistle: t => { [76, 79, 83, 79, 76].forEach((m, i) => E.tone(t + i * 0.18, NOTE(m), NOTE(m + 1), 0.22, 0.09, "sine", { wet: 0.5, a: 0.03 })); },
+      spurs: t => { for (let i = 0; i < 5; i++) E.bell(t + i * 0.05, 96 + (i % 2) * 5, 0.07, 0.5); },
+      wind: t => { E.noise(t, 1.2, 0.12, { type: "bandpass", f: 300, f2: 1100, q: 1.2, a: 0.5, wet: 0.3 }); },
+      fall: t => { E.tone(t, 300, 70, 0.5, 0.2, "triangle", { glide: 0.9 }); E.thud && E.noise(t + 0.4, 0.08, 0.2, { type: "lowpass", f: 900 }); },
       lose: t => E.tone(t, 330, 220, 0.25, 0.07, "triangle"),
       tick: t => E.tone(t, 1200, 1200, 0.025, 0.07, "square", { lp: 3000 })
     };

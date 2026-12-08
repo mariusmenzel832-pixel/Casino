@@ -991,5 +991,195 @@ revoke all on function public.claim_refill(text) from public, anon;
 grant execute on function public.claim_refill(text) to authenticated;
 
 
+-- ===================== WESTERN-DUELL (Sheriff gegen Outlaw) =====================
+-- Symbole: 1..4 Kartenfarben, 5 Hufeisen, 6 Stiefel, 7 Whiskey, 8 Revolver, 9 Goldsack,
+--          10 Sheriff (Wild), 11 Outlaw (Wild), 12 Scatter (Steckbrief)
+drop function if exists public.duel_round(numeric, numeric, numeric, numeric, int, int[], text[]);
+drop function if exists public.spin_duel(bigint, text);
+
+create or replace function public.duel_dm(lo int)
+returns int
+language plpgsql
+as $$
+declare r numeric := random(); m int;
+begin
+  m := case when r < 0.26 then 2 when r < 0.48 then 3 when r < 0.64 then 4 when r < 0.76 then 5
+            when r < 0.86 then 8 when r < 0.93 then 10 when r < 0.968 then 15 when r < 0.988 then 25
+            when r < 0.998 then 50 else 100 end;
+  return greatest(m, lo);
+end;
+$$;
+
+create or replace function public.duel_pick(psc numeric)
+returns int
+language plpgsql
+as $$
+declare
+  w numeric[] := array[16, 15, 14, 13, 12, 10, 8, 6, 5];
+  x numeric; i int;
+begin
+  if random() < psc then return 12; end if;
+  x := random() * 99;
+  for i in 1..9 loop
+    x := x - w[i];
+    if x < 0 then return i; end if;
+  end loop;
+  return 9;
+end;
+$$;
+
+create or replace function public.duel_round(pw numeric, pd numeric, psc numeric, kf numeric, dfloor int, stk int[], stkt text[])
+returns jsonb
+language plpgsql
+as $$
+declare
+  pt numeric[] := array[
+    [0.05, 0.12, 0.30], [0.05, 0.12, 0.30], [0.06, 0.15, 0.38], [0.06, 0.15, 0.38], [0.08, 0.20, 0.50],
+    [0.10, 0.30, 0.80], [0.16, 0.50, 1.40], [0.24, 0.80, 2.40], [0.40, 1.40, 4.00]];
+  g int[] := array_fill(0, array[20]);
+  wild boolean[] := array[false, false, false, false, false];
+  wmult int[] := array[0, 0, 0, 0, 0];
+  reels jsonb := '[]'::jsonb;
+  wins jsonb := '[]'::jsonb;
+  cells jsonb;
+  c int; r int; s int; l int; cnt int; ways numeric; mm int := 0; scat int := 0;
+  sr int; orow int; ms int; mo int; win_t text; t text; pay_s numeric; total numeric := 0;
+begin
+  for c in 0..4 loop
+    if stk[c + 1] > 0 then
+      wild[c + 1] := true; wmult[c + 1] := stk[c + 1];
+      reels := reels || jsonb_build_object('c', c, 'kind', 'sticky', 'w', stkt[c + 1], 'mult', stk[c + 1]);
+    elsif random() < pw then
+      wild[c + 1] := true;
+      if random() < pd then
+        sr := floor(random() * 3)::int;
+        orow := sr + 1 + floor(random() * (3 - sr))::int;
+        ms := public.duel_dm(dfloor); mo := public.duel_dm(dfloor);
+        if random() < 0.5 then win_t := 'S'; wmult[c + 1] := ms; else win_t := 'O'; wmult[c + 1] := mo; end if;
+        g[c * 4 + sr + 1] := 10; g[c * 4 + orow + 1] := 11;
+        reels := reels || jsonb_build_object('c', c, 'kind', 'duel', 's_row', sr, 'o_row', orow,
+                                             's_m', ms, 'o_m', mo, 'w', win_t, 'mult', wmult[c + 1]);
+      else
+        t := case when random() < 0.5 then 'S' else 'O' end;
+        sr := floor(random() * 4)::int;
+        g[c * 4 + sr + 1] := case when t = 'S' then 10 else 11 end;
+        wmult[c + 1] := 0;
+        reels := reels || jsonb_build_object('c', c, 'kind', 'solo', 'w', t, 'row', sr, 'mult', 1);
+      end if;
+    end if;
+  end loop;
+  for c in 0..4 loop
+    for r in 0..3 loop
+      if g[c * 4 + r + 1] = 0 and not wild[c + 1] then
+        g[c * 4 + r + 1] := public.duel_pick(psc);
+        if g[c * 4 + r + 1] = 12 then scat := scat + 1; end if;
+      elsif g[c * 4 + r + 1] = 0 then
+        g[c * 4 + r + 1] := public.duel_pick(0);
+      end if;
+    end loop;
+    mm := mm + wmult[c + 1];
+  end loop;
+
+  for s in 1..9 loop
+    ways := 1; l := 0; cells := '[]'::jsonb;
+    for c in 0..4 loop
+      cnt := 0;
+      if wild[c + 1] then cnt := 4;
+      else for r in 0..3 loop if g[c * 4 + r + 1] = s then cnt := cnt + 1; end if; end loop; end if;
+      exit when cnt = 0;
+      ways := ways * cnt; l := l + 1;
+      for r in 0..3 loop
+        if wild[c + 1] or g[c * 4 + r + 1] = s then cells := cells || to_jsonb(c * 4 + r + 1); end if;
+      end loop;
+    end loop;
+    if l >= 3 then
+      pay_s := pt[s][l - 2] * ways * greatest(mm, 1) * kf;
+      total := total + pay_s;
+      wins := wins || jsonb_build_object('sym', s, 'len', l, 'ways', ways, 'mult', greatest(mm, 1), 'pay', round(pay_s, 4), 'cells', cells);
+    end if;
+  end loop;
+  return jsonb_build_object('grid', to_jsonb(g), 'reels', reels, 'wins', wins, 'pay', total, 'scat', scat, 'mult', greatest(mm, 1));
+end;
+$$;
+
+create or replace function public.spin_duel(p_bet bigint, p_mode text default 'normal')
+returns json
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  uid uuid := auth.uid();
+  bal bigint;
+  cost bigint;
+  pw numeric := 0.060;
+  pd numeric := 0.22;
+  psc numeric := 0.0235;
+  kbase numeric := 0.16;
+  kbon numeric[] := array[0.47, 0.55];
+  price numeric[] := array[47, 97];
+  scat_pay numeric[] := array[0, 0, 0, 1, 3, 10];
+  bonus int := 0;
+  nspins int;
+  res jsonb;
+  rounds jsonb := '[]'::jsonb;
+  total numeric := 0;
+  rpay numeric; spay numeric;
+  win bigint;
+  i int; sc int; rr jsonb;
+  stk int[] := array[0, 0, 0, 0, 0];
+  stkt text[] := array['', '', '', '', ''];
+  pw2 numeric; pd2 numeric; dfl int;
+begin
+  if uid is null then raise exception 'Nicht angemeldet'; end if;
+  if p_bet not in (10, 50, 100, 500) then raise exception 'Ungueltiger Einsatz'; end if;
+  if p_mode = 'normal' then cost := p_bet;
+  elsif p_mode = 'ante' then cost := p_bet * 5 / 4; psc := psc * 1.16;
+  elsif p_mode = 'buy3' then cost := round(p_bet * price[1]); bonus := 1;
+  elsif p_mode = 'buy4' then cost := round(p_bet * price[2]); bonus := 2;
+  else raise exception 'Unbekannter Modus'; end if;
+
+  select money into bal from public.profiles where id = uid for update;
+  if bal is null or bal < cost then raise exception 'Nicht genug Guthaben'; end if;
+
+  if bonus = 0 then
+    res := public.duel_round(pw, pd, psc, kbase, 2, stk, stkt);
+    sc := (res->>'scat')::int;
+    spay := scat_pay[least(sc, 5) + 1];
+    rpay := (res->>'pay')::numeric + spay;
+    total := rpay;
+    rounds := rounds || (res || jsonb_build_object('free', false, 'scat_pay', spay, 'pay', round(rpay, 4)));
+    if sc >= 3 then bonus := case when sc = 3 then 1 else 2 end; if sc >= 5 then bonus := 3; end if; end if;
+  end if;
+
+  if bonus > 0 then
+    nspins := case bonus when 1 then 10 when 2 then 8 else 10 end;
+    pw2 := case bonus when 1 then pw * 1.5 else pw end;
+    pd2 := case bonus when 1 then pd * 1.4 else pd end;
+    dfl := case bonus when 1 then 3 else 2 end;
+    for i in 1..nspins loop
+      res := public.duel_round(pw2, pd2, 0, kbon[least(bonus, 2)], dfl, stk, stkt);
+      rpay := (res->>'pay')::numeric;
+      total := total + rpay;
+      if bonus >= 2 then
+        for rr in select * from jsonb_array_elements(res->'reels') loop
+          if rr->>'kind' = 'duel' then
+            stk[(rr->>'c')::int + 1] := (rr->>'mult')::int;
+            stkt[(rr->>'c')::int + 1] := rr->>'w';
+          end if;
+        end loop;
+      end if;
+      rounds := rounds || (res || jsonb_build_object('free', true, 'bonus', least(bonus, 2), 'spin', i, 'spins', nspins, 'pay', round(rpay, 4)));
+    end loop;
+  end if;
+
+  win := round(least(total, 5000) * p_bet)::bigint;
+  update public.profiles set money = money - cost + win where id = uid returning money into bal;
+  return json_build_object('rounds', rounds, 'win', win, 'cost', cost, 'balance', bal);
+end;
+$$;
+revoke all on function public.spin_duel(bigint, text) from public, anon;
+grant execute on function public.spin_duel(bigint, text) to authenticated;
+
+
 -- Supabase soll die neuen Funktionen sofort kennen
 notify pgrst, 'reload schema';

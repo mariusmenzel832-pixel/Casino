@@ -32,5 +32,13 @@ const SLOTS = [
     desc: "Rentiere sammeln Geschenke, Schlitten, Glocken und bis zu 1000× Multiplikatoren",
     href: "xmas.html",
     accent: "#e63946"
+  },
+  {
+    id: "duell",
+    name: "Wild West Duell",
+    icon: "🤠",
+    desc: "Sheriff gegen Outlaw: Wild-Walzen, Duelle mit Multiplikatoren, Showdown-Freispiele",
+    href: "duell.html",
+    accent: "#e8a23a"
   }
 ];
