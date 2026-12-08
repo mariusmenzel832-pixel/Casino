@@ -50,6 +50,10 @@
   .buy { font-size: .85rem; margin-top: 10px; background: linear-gradient(#ffd98a, #e0a030); }
   .cost { font: 700 .9rem system-ui, sans-serif; margin-top: 6px; color: var(--cream); }
   .snd-btn { color: var(--gold); border-color: var(--gold); background: rgba(0,0,0,.4); }
+  #lineview { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; opacity: 0; transition: opacity .25s; overflow: visible; }
+  #lineview.on { opacity: 1; }
+  .lbl label { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; cursor: pointer; color: var(--cream); }
+  .lbl input { accent-color: var(--gold); }
   .payline { position: absolute; left: 6px; right: 6px; top: 50%; height: 2px; background: rgba(255,60,60,.0); }
 
   .overlay { position: absolute; inset: 0; z-index: 6; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: rgba(28,5,9,.86); border-radius: 14px; font-weight: 900; text-shadow: 0 3px 0 #000; }
@@ -107,7 +111,7 @@
   <aside class="ctrl">
     <div id="winbox"></div>
     <div id="msg" role="status"></div>
-    <div class="lbl">Gewinnlinien</div>
+    <div class="lbl">Gewinnlinien <label><input type="checkbox" id="showlines"> Verlauf anzeigen</label></div>
     <div class="bets lines" id="lines"></div>
     <div class="lbl">Einsatz pro Linie</div>
     <div class="bets" id="bets"></div>
@@ -223,6 +227,41 @@
   }
   const spinAll = (g, free) => Promise.all([0, 1, 2, 3, 4].map(c => spinReel(c, colOf(g, c), (free ? 650 : 900) + c * (free ? 240 : 360))));
 
+  // ---- Verlauf der Gewinnlinien anzeigen ----
+  const LCOL = ["#ff5a5a", "#4cc9f0", "#7bed9f", "#ffd166", "#c77dff", "#ff9f43", "#48dbfb", "#ff6ec7", "#a3e635", "#ffffff"];
+  const svgNS = "http://www.w3.org/2000/svg";
+  const lv = document.createElementNS(svgNS, "svg"); lv.id = "lineview"; $("reels").appendChild(lv);
+  let lvTimer = null, lvWhich = [];
+  function drawLines(which) {
+    lvWhich = which;
+    const rr = $("reels").getBoundingClientRect();
+    lv.setAttribute("viewBox", "0 0 " + rr.width + " " + rr.height);
+    lv.innerHTML = "";
+    which.forEach(li => {
+      const pts = reels.map((r, c) => { const b = r.getBoundingClientRect(); return [b.left - rr.left + b.width / 2, b.top - rr.top + (LINES[li][c] + 0.5) * (b.height / 3)]; });
+      const pl = document.createElementNS(svgNS, "polyline");
+      pl.setAttribute("points", pts.map(p => p.join(",")).join(" "));
+      pl.setAttribute("fill", "none"); pl.setAttribute("stroke", LCOL[li]); pl.setAttribute("stroke-width", "4"); pl.setAttribute("stroke-linejoin", "round"); pl.setAttribute("stroke-linecap", "round"); pl.setAttribute("opacity", ".9");
+      lv.appendChild(pl);
+      pts.forEach(p => { const c = document.createElementNS(svgNS, "circle"); c.setAttribute("cx", p[0]); c.setAttribute("cy", p[1]); c.setAttribute("r", 4.5); c.setAttribute("fill", LCOL[li]); c.setAttribute("stroke", "#000"); c.setAttribute("stroke-opacity", ".5"); lv.appendChild(c); });
+      const rowLines = which.filter(q => LINES[q][0] === LINES[li][0]), k = rowLines.indexOf(li), cnt = rowLines.length;
+      const g = document.createElementNS(svgNS, "g"), bx = Math.max(10, pts[0][0] - reels[0].clientWidth * 0.5), by = pts[0][1] + (k - (cnt - 1) / 2) * 20;
+      g.innerHTML = '<circle cx="' + bx + '" cy="' + by + '" r="9" fill="' + LCOL[li] + '" stroke="#000" stroke-opacity=".6"/><text x="' + bx + '" y="' + (by + 3.5) + '" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="10" fill="#1a0a0a">' + (li + 1) + '</text>';
+      lv.appendChild(g);
+    });
+  }
+  function showLines(which, ms) {
+    if (busy) return;
+    drawLines(which); lv.classList.add("on");
+    clearTimeout(lvTimer);
+    if (ms) lvTimer = setTimeout(() => { if (!$("showlines").checked) lv.classList.remove("on"); else showLines([...Array(nLines).keys()]); }, ms);
+  }
+  function hideLines() { clearTimeout(lvTimer); lv.classList.remove("on"); }
+  const allLines = () => [...Array(nLines).keys()];
+  function idleLines() { if ($("showlines").checked) showLines(allLines()); else hideLines(); }
+  $("showlines").onchange = idleLines;
+  window.addEventListener("resize", () => { if (lv.classList.contains("on")) drawLines(lvWhich); });
+
   // ---- Anzeige ----
   function showDelta() { const d = balance - START; $("delta").className = cls(d); $("delta").textContent = signed(d) + " 💰"; }
 
@@ -262,7 +301,9 @@
     for (let n = 1; n <= 10; n++) {
       const btn = document.createElement("button");
       btn.textContent = n; btn.className = n === nLines ? "active" : "";
-      btn.onclick = () => { if (!busy) { nLines = n; renderBets(); renderLegend(); refreshButtons(); } };
+      btn.onclick = () => { if (!busy) { nLines = n; [...$("lines").children].forEach((b, k) => b.className = k + 1 === n ? "active" : ""); renderLegend(); refreshButtons(); showLines(allLines(), 3000); } };
+      btn.onmouseenter = () => showLines([n - 1], 0);
+      btn.onmouseleave = () => { if (!busy) { $("showlines").checked || false ? showLines(allLines()) : showLines(allLines(), 1500); } };
       $("lines").appendChild(btn);
     }
   }
@@ -349,7 +390,7 @@
     if (balance < cost) { $("msg").textContent = "Nicht genug Guthaben."; return; }
     busy = true; refreshButtons(); $("msg").textContent = "";
     $("bonussym").textContent = "–";
-    Sound.unlock(); Sound.mood("base"); winFlag.hide(); runWin = 0;
+    Sound.unlock(); Sound.mood("base"); winFlag.hide(); runWin = 0; hideLines();
 
     const { data, error } = await db.rpc("spin_book", { p_linebet: bet, p_lines: nLines, p_mode: mode });
     if (error) { $("msg").textContent = "Fehler: " + error.message; busy = false; refreshButtons(); return; }
@@ -420,7 +461,7 @@
     if (data.win > 0) winFlag.set(data.win);
     if (data.win > 0) Sound.sfx("win", 2); else Sound.sfx("lose");
     await bigWin(Number(data.win), total);
-    busy = false; refreshButtons();
+    busy = false; refreshButtons(); idleLines();
   }
 
   $("buy").onclick = async () => {
