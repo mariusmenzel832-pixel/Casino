@@ -185,8 +185,8 @@
     <div class="topbar">
       <div class="ways"><small>GEWINNWEGE</small><b id="ways">–</b></div>
       <div class="multbox" id="multbox"><small id="multlbl">TUMBLE-MULTIPLIKATOR</small>
-        <div class="ladder" id="ladder"><span>×1</span><span>×2</span><span>×3</span><span>×5</span></div>
-        <div class="bigmult" id="bigmult">×1</div>
+        <div class="ladder" id="ladder"><span>×2</span><span>×4</span><span>×8</span><span>×16</span></div>
+        <div class="bigmult" id="bigmult">×2</div>
       </div>
     </div>
     <div class="fsbar" id="fsbar"></div>
@@ -201,20 +201,20 @@
     <ul>
       <li><b>6 Walzen, jede mit 2 bis 7 Symbolen</b>, bei jedem Spin neu. Bis zu 117.649 Gewinnwege.</li>
       <li>Gewinne zählen von links nach rechts auf benachbarten Walzen, ab 3 Walzen.</li>
-      <li><b>Tumble:</b> Gewinnsymbole platzen, neue fallen nach. Jeder Tumble erhöht den Multiplikator: ×1, ×2, ×3, ×5.</li>
+      <li><b>Tumble:</b> Gewinnsymbole platzen, neue fallen nach. Jeder Tumble <b>verdoppelt</b> den Multiplikator: ×2, ×4, ×8, ×16. Jeder Gewinn zahlt mindestens das 0,2-Fache des Einsatzes.</li>
       <li><b>Krakenauge 👁</b> ist Wild (Walzen 2 bis 5), ersetzt alles außer der Perle und bleibt beim Tumble liegen.</li>
     </ul>
     <h3>Freispiele</h3>
     <div class="feat"><span id="lg-pearl"></span><span><b>4 Perlen = 10 Freispiele</b><br>5 Perlen = 14, 6 Perlen = 18</span></div>
     <ul>
-      <li>Im Bonus <b>steigt der Multiplikator mit jedem Tumble um 1 und bleibt bis zum Ende</b>, bis ×50.</li>
+      <li>Im Bonus <b>verdoppelt sich der Multiplikator mit jedem Tumble (×2, ×4, ×8 …) und bleibt bis zum Ende</b>, bis ×128.</li>
       <li>3 oder mehr Perlen im Bonus geben 5 Freispiele extra.</li>
       <li>Perlen zahlen sofort: 4× = <span id="sp4"></span>, 5× = <span id="sp5"></span>, 6× = <span id="sp6"></span></li>
     </ul>
     <h3>Zusatzoptionen</h3>
     <ul>
       <li><b>Mehr Perlen:</b> +25 % Einsatz, dafür fallen mehr Perlen.</li>
-      <li><b>Freispiele kaufen:</b> 125× Einsatz, du startest direkt im Bonus.</li>
+      <li><b>Freispiele kaufen:</b> 134× Einsatz, du startest direkt im Bonus.</li>
     </ul>
     <h3>Gewinntabelle <small style="font:.7rem system-ui;text-transform:none">(pro Weg, bei diesem Einsatz)</small></h3>
     <div class="ptable" id="ptable"></div>
@@ -235,12 +235,12 @@
   // Muss zur Datenbank-Funktion spin_abyss passen.
   // 1 Koralle, 2 Seestern, 3 Muschel, 4 Qualle, 5 Anker, 6 Kompass, 7 Dreizack, 8 Schatztruhe, 9 Krakenauge (Wild), 10 Perle (Scatter)
   const NAMES = ["", "Koralle", "Seestern", "Muschel", "Qualle", "Anker", "Kompass", "Dreizack", "Schatztruhe"];
-  const PT = [null, [.04,.08,.16,.40], [.04,.08,.16,.40], [.05,.10,.20,.50], [.05,.10,.20,.50], [.08,.16,.40,1.0], [.10,.25,.60,1.6], [.16,.40,1.0,2.5], [.30,.80,2.0,5.0]];
-  const KBASE = 0.125;
+  const PT = [null, [.16,.14,.14,.20], [.16,.14,.14,.20], [.20,.18,.18,.25], [.20,.18,.18,.25], [.32,.29,.36,.50], [.40,.45,.54,.80], [.64,.72,.90,1.25], [1.20,1.44,1.80,2.50]];
+  const KBASE = 0.036;
   const SCAT_PAY = { 4: 3, 5: 10, 6: 40 };
-  const LADDER = [1, 2, 3, 5];
+  const LADDER = [2, 4, 8, 16];
   const BETS = [10, 50, 100, 500];
-  const PRICE = 125;
+  const PRICE = 134;
   let bet = 50, balance = 0, busy = false, loggedIn = false, runWin = 0, fast = false;
 
   // ---------------------------------------------------------------- Symbole (SVG)
@@ -485,7 +485,7 @@
       Sound.sfx("bonus"); Sound.sfx("roar", 1, 0.3);
       const n = frees.length;
       await banner("🐙", base ? "DER KRAKEN ERWACHT!" : "KRAKEN GEWECKT!", "Freispiele · der Multiplikator wächst mit jedem Tumble und bleibt", 3200, true);
-      $("fsbar").classList.add("on"); Sound.mood("bonus"); showMult(1, true, 0);
+      $("fsbar").classList.add("on"); Sound.mood("bonus"); showMult(2, true, 0);
       let bonus = 0, k = 0;
       for (const rd of frees) {
         k++;
