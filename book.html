@@ -87,6 +87,10 @@
   .ptable .s { font: 900 1.15rem Georgia, serif; text-align: center; }
   .ptable .v { text-align: right; }
   .info { margin: 22px auto 0; max-width: 560px; padding: 0 16px; font: .85rem/1.6 system-ui, sans-serif; color: var(--muted); text-align: left; }
+  .ctrl { position: sticky; top: 12px; width: 290px; padding: 14px; border-radius: 20px; background: linear-gradient(#5a1520, #2a0a10); border: 4px solid var(--gold); box-shadow: 0 12px 30px rgba(0,0,0,.6); z-index: 1; text-align: center; }
+  .ctrl #msg { min-height: 2.6em; margin: 8px 0 4px; font-size: 1rem; }
+  .ctrl .bets { margin: 6px 0 6px; }
+  @media (max-width: 900px) { .ctrl { order: 2; position: static; width: min(92vw, 500px); } }
 </style>
 </head>
 <body>
@@ -100,10 +104,9 @@
 <h1>📖 Book of Gold</h1>
 
 <div class="stage">
-  <div class="machine">
-    <div class="fsbar" id="fsbar"></div>
-    <div class="reels" id="reels"></div>
-    <div class="overlay" id="overlay"></div>
+  <aside class="ctrl">
+    <div id="winbox"></div>
+    <div id="msg" role="status"></div>
     <div class="lbl">Gewinnlinien</div>
     <div class="bets lines" id="lines"></div>
     <div class="lbl">Einsatz pro Linie</div>
@@ -112,9 +115,14 @@
     <button id="spin" disabled>Drehen</button><br>
     <button class="buy" id="buy" disabled></button>
     <div class="cost" id="cost"></div>
-    <canvas id="fx"></canvas>
-    <div id="msg" role="status"></div>
     <div class="total">Gesamtbilanz: <span id="delta">…</span></div>
+  </aside>
+
+  <div class="machine">
+    <div class="fsbar" id="fsbar"></div>
+    <div class="reels" id="reels"></div>
+    <div class="overlay" id="overlay"></div>
+    <canvas id="fx"></canvas>
   </div>
 
   <aside class="legend">
@@ -423,7 +431,7 @@
 
   $("spin").onclick = () => spin();
   const fxc = new Casino.Particles($("fx"));
-  const winFlag = Casino.WinFlag($("reels"));
+  const winFlag = Casino.WinFlag($("reels"), $("winbox"));
   Sound.controls($("snd"));
   Sound.music("book");
   refreshButtons();

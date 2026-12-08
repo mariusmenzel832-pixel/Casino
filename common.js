@@ -27,23 +27,33 @@
     return { state: "ok", balance: Number(data.money) };
   }
 
-  // Grosse Gewinnanzeige direkt auf dem Spielfeld
-  function WinFlag(host) {
+  // Grosse Gewinnanzeige: im Seitenpanel (am PC) und als Schild auf dem Feld (Handy)
+  function WinFlag(host, panel) {
     if (!document.getElementById("cb-winflag-css")) {
       const st = document.createElement("style"); st.id = "cb-winflag-css";
-      st.textContent = ".winflag{position:absolute;left:50%;top:10px;transform:translateX(-50%) scale(.6);z-index:20;pointer-events:none;opacity:0;transition:opacity .2s;padding:6px 22px;border-radius:999px;font:900 clamp(1.3rem,5.5vw,2rem) system-ui,sans-serif;color:#fff;letter-spacing:.5px;white-space:nowrap;background:linear-gradient(#3be08a,#0c9a52);border:3px solid #fff;box-shadow:0 6px 18px rgba(0,0,0,.45),0 0 22px rgba(80,255,150,.7);text-shadow:0 2px 0 rgba(0,0,0,.45)}" +
-        ".winflag.show{opacity:1;transform:translateX(-50%) scale(1)}" +
+      st.textContent = ".winflag{position:absolute;left:50%;top:6px;transform:translateX(-50%) scale(.6);z-index:20;pointer-events:none;opacity:0;transition:opacity .2s;padding:3px 16px;border-radius:999px;font:900 clamp(1.05rem,4vw,1.5rem) system-ui,sans-serif;color:#fff;letter-spacing:.5px;white-space:nowrap;background:rgba(10,120,65,.5);border:2px solid rgba(255,255,255,.55);box-shadow:0 2px 10px rgba(0,0,0,.25);text-shadow:0 2px 3px rgba(0,0,0,.8),0 0 8px rgba(0,0,0,.6)}" +
+        ".winflag.show{opacity:.85;transform:translateX(-50%) scale(1)}" +
         ".winflag.pop{animation:wfpop .35s ease}" +
-        "@keyframes wfpop{0%{transform:translateX(-50%) scale(1)}45%{transform:translateX(-50%) scale(1.28)}100%{transform:translateX(-50%) scale(1)}}";
+        "@keyframes wfpop{0%{transform:translateX(-50%) scale(1)}45%{transform:translateX(-50%) scale(1.28)}100%{transform:translateX(-50%) scale(1)}}" +
+        ".winbox{border-radius:14px;padding:8px 10px 10px;margin-bottom:10px;text-align:center;background:linear-gradient(#17301f,#0b1a11);border:3px solid #35d07f;color:#6dffa8;box-shadow:inset 0 0 18px rgba(0,0,0,.5);font-family:system-ui,sans-serif}" +
+        ".winbox small{display:block;font-weight:800;font-size:.72rem;letter-spacing:2px;color:#9fe9bd}" +
+        ".winbox b{display:block;font-weight:900;font-size:2.1rem;line-height:1.15;font-variant-numeric:tabular-nums;text-shadow:0 0 14px rgba(80,255,150,.6)}" +
+        ".winbox.on b{animation:wbpop .35s ease}.winbox.off b{opacity:.35}" +
+        "@keyframes wbpop{45%{transform:scale(1.18)}}" +
+        "";
       document.head.appendChild(st);
     }
     const el = document.createElement("div"); el.className = "winflag"; host.appendChild(el);
+    let box = null, val = null;
+    if (panel) { box = panel; box.className = "winbox off"; box.innerHTML = "<small>GEWINN</small><b>0 💰</b>"; val = box.querySelector("b"); }
+    const fmtn = n => Number(n).toLocaleString("de-DE") + " 💰";
     return {
       set(amount) {
-        el.textContent = "+" + Number(amount).toLocaleString("de-DE") + " 💰";
+        el.textContent = "+" + fmtn(amount);
         el.classList.add("show"); el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
+        if (box) { val.textContent = fmtn(amount); box.classList.remove("off", "on"); void box.offsetWidth; box.classList.add("on"); }
       },
-      hide() { el.classList.remove("show", "pop"); }
+      hide() { el.classList.remove("show", "pop"); if (box) { val.textContent = "0 💰"; box.classList.remove("on"); box.classList.add("off"); } }
     };
   }
 

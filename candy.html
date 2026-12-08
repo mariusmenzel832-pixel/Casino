@@ -83,6 +83,11 @@
   .cost { font-weight: 700; font-size: .85rem; margin-top: 4px; }
   .snd-btn { color: var(--pink); border-color: var(--pink); background: #fff; }
   .pay { margin: 26px auto 30px; max-width: 480px; padding: 14px 18px; background: rgba(255,255,255,.75); border-radius: 18px; font-size: .88rem; line-height: 1.7; text-align: left; }
+  .stage { align-items: flex-start; }
+  .ctrl { position: sticky; top: 12px; width: 290px; padding: 14px; border-radius: 24px; background: rgba(255,255,255,.88); border: 6px solid #ff5fa8; box-shadow: 0 8px 0 #d6247f, 0 20px 30px rgba(120,20,90,.3); z-index: 1; text-align: center; }
+  .ctrl #msg { min-height: 2.6em; margin: 6px 0; font-size: 1rem; }
+  .ctrl .bets { margin: 0 0 6px; }
+  @media (max-width: 900px) { .ctrl { order: 2; position: static; width: min(92vw, 500px); } }
 </style>
 </head>
 <body>
@@ -95,13 +100,9 @@
 <h1>🍭 Candy Rush 🍬</h1>
 
 <div class="stage">
-  <div class="machine">
-    <div class="fsbar" id="fsbar"></div>
-    <div class="board">
-      <div class="cells" id="cells"></div>
-      <div class="tiles" id="tiles"></div>
-      <div class="overlay" id="overlay"></div>
-    </div>
+  <aside class="ctrl">
+    <div id="winbox"></div>
+    <div id="msg" role="status"></div>
     <div class="bets" id="bets"></div>
     <div class="opts"><label class="toggle" id="anteBox"><input type="checkbox" id="ante"> ⚡ Doppelte Freispiel-Chance <small>(+20 %)</small></label></div>
     <button id="spin" disabled>Drehen</button>
@@ -111,9 +112,17 @@
       <button class="buy alt" id="buyM2" disabled></button>
     </div>
     <div class="cost" id="cost"></div>
-    <canvas id="fx"></canvas>
-    <div id="msg" role="status"></div>
     <div class="total">Gesamtbilanz: <span id="delta">…</span></div>
+  </aside>
+
+  <div class="machine">
+    <div class="fsbar" id="fsbar"></div>
+    <div class="board">
+      <div class="cells" id="cells"></div>
+      <div class="tiles" id="tiles"></div>
+      <div class="overlay" id="overlay"></div>
+    </div>
+    <canvas id="fx"></canvas>
   </div>
 
   <aside class="legend">
@@ -417,7 +426,7 @@
 
   $("spin").onclick = () => spin();
   const fxc = new Casino.Particles($("fx"));
-  const winFlag = Casino.WinFlag(document.querySelector(".board"));
+  const winFlag = Casino.WinFlag(document.querySelector(".board"), $("winbox"));
   Sound.controls($("snd"));
   Sound.music("candy");
   refreshButtons();

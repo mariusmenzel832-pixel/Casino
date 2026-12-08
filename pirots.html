@@ -126,6 +126,11 @@
   .legend td, .legend th { padding: 2px 4px; text-align: right; } .legend th { color: var(--muted); font-weight: 600; font-size: .75rem; } .legend td:first-child, .legend th:first-child { text-align: left; }
   .info { margin: 22px auto 0; max-width: 560px; padding: 0 16px; font: .85rem/1.6 system-ui, sans-serif; color: var(--muted); text-align: left; }
   @media (prefers-reduced-motion: reduce) { .jungle .l1, .jungle .l2, .ff, .bird .pic { animation: none; } }
+  .ctrl { position: sticky; top: 12px; width: 290px; padding: 14px; border-radius: 22px; background: linear-gradient(#0e3b3a, #072124); border: 4px solid #caa24a; box-shadow: 0 12px 30px rgba(0,0,0,.55); z-index: 1; text-align: center; }
+  .ctrl #msg { min-height: 2.6em; margin: 8px 0 4px; font-size: 1rem; }
+  .ctrl .bets { margin: 6px 0 6px; }
+  .ctrl .row { margin: 6px 0; }
+  @media (max-width: 900px) { .ctrl { order: 2; position: static; width: min(92vw, 500px); } }
 </style>
 </head>
 <body>
@@ -145,15 +150,9 @@
 <h1>🦜 Gem Parrots</h1>
 
 <div class="stage">
-  <div class="machine" id="machine">
-    <div class="birds" id="birds"></div>
-    <div class="board" id="board">
-      <div class="cells" id="cells"></div>
-      <div class="tiles" id="tiles"></div>
-      <div class="toast" id="toast"></div>
-      <div class="overlay" id="overlay"></div>
-    </div>
-    <canvas id="fx"></canvas>
+  <aside class="ctrl">
+    <div id="winbox"></div>
+    <div id="msg" role="status"></div>
     <div class="bets" id="bets"></div>
     <div class="row">
       <label class="toggle" id="anteBox"><input type="checkbox" id="ante"> 🎯 Mehr Spezialsymbole <small>(+20 %, 2 Federn am Start)</small></label>
@@ -164,8 +163,19 @@
     </div>
     <div class="row"><button class="buy" id="buy" disabled></button></div>
     <div class="cost" id="cost"></div>
-    <div id="msg" role="status"></div>
     <div class="total">Gesamtbilanz: <span id="delta">…</span></div>
+  </aside>
+
+  <div class="machine" id="machine">
+    <div class="birds" id="birds"></div>
+    <div class="board" id="board">
+      <div class="cells" id="cells"></div>
+      <div class="tiles" id="tiles"></div>
+      <div class="toast" id="toast"></div>
+      <div class="overlay" id="overlay"></div>
+    </div>
+    <canvas id="fx"></canvas>
+    <canvas id="fx"></canvas>
   </div>
 
   <aside class="legend">
@@ -279,7 +289,7 @@
   const W = ms => sleep(turbo ? ms * 0.45 : ms);
   const machine = $("machine"), board = $("board");
   const fxc = new Casino.Particles($("fx"));
-  const winFlag = Casino.WinFlag($("board"));
+  const winFlag = Casino.WinFlag($("board"), $("winbox"));
 
   for (let c = 1; c <= 4; c++) {
     const d = document.createElement("div");
