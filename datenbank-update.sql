@@ -694,3 +694,302 @@ $$;
 
 revoke all on function public.spin_pirots(bigint, text) from public, anon;
 grant execute on function public.spin_pirots(bigint, text) to authenticated;
+
+-- ===================== RENTIER-RAUSCH (Weihnachts-Slot) =====================
+-- Typen: 1..4 Geschenk (Rot, Blau, Gruen, Gelb), 5..8 Rentier (Rot..Gelb), 9 Schlitten,
+-- 10 Wegweiser, 11 Weihnachtsbaum, 12 Glocke, 13 Multiplikator-Geschenk, 14 goldenes MAX-WIN-Geschenk
+create or replace function public.xmas_pick(sp numeric)
+returns int
+language plpgsql
+as $$
+declare
+  r numeric := random();
+  pd numeric := 0.017;
+  ps numeric := 0.00044 * sp;
+  pr numeric := 0.0035;
+  pt numeric := 0.004;
+  pb numeric := 0.004;
+  acc numeric := 0;
+begin
+  acc := pd;      if r < acc then return 5; end if;
+  acc := acc + pd; if r < acc then return 6; end if;
+  acc := acc + pd; if r < acc then return 7; end if;
+  acc := acc + pd; if r < acc then return 8; end if;
+  acc := acc + ps; if r < acc then return 9; end if;
+  acc := acc + pr; if r < acc then return 10; end if;
+  acc := acc + pt; if r < acc then return 11; end if;
+  acc := acc + pb; if r < acc then return 12; end if;
+  return 1 + floor(random() * 4)::int;
+end;
+$$;
+
+-- Wert eines Multiplikator-Geschenks: 5,10,25,50,100,1000, -1 = goldenes MAX WIN
+create or replace function public.xmas_val()
+returns int
+language plpgsql
+as $$
+declare r numeric := random();
+begin
+  if r < 0.0005 then return -1; end if;
+  if r < 0.0030 then return 1000; end if;
+  if r < 0.0200 then return 100; end if;
+  if r < 0.0700 then return 50; end if;
+  if r < 0.1900 then return 25; end if;
+  if r < 0.4500 then return 10; end if;
+  return 5;
+end;
+$$;
+
+create or replace function public.spin_xmas(p_bet bigint, p_mode text default 'normal')
+returns json
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  uid uuid := auth.uid();
+  bal bigint;
+  cost bigint;
+  base numeric[] := array[0.039, 0.043, 0.049, 0.058];
+  price_buy int := 47;
+  sp numeric := 1;
+  ty int[] := array_fill(0, array[49]);
+  v int[] := array_fill(0, array[49]);
+  m int[] := array_fill(1, array[49]);
+  cm int[] := array[1, 1, 1, 1];
+  coll int[];
+  steps jsonb := '[]'::jsonb;
+  grid0 jsonb;
+  pre jsonb; mid jsonb;
+  j_col jsonb; j_bells jsonb; j_trees jsonb; j_santa jsonb; j_route jsonb; j_aff jsonb;
+  total numeric := 0;
+  steppay numeric;
+  p numeric;
+  win bigint;
+  i int; c int; n int; d int; q int; rr int; cc int; dr int; dc int; nr int; nc int; k int; x int; val int; wr int; idx int; widx int;
+  sc int; rc int; ncoll int; nstep int := 0;
+  cand int[];
+  from_c int[]; to_c int[]; dtypes int[];
+begin
+  if uid is null then raise exception 'Nicht angemeldet'; end if;
+  if p_bet not in (10, 50, 100, 500) then raise exception 'Ungueltiger Einsatz'; end if;
+  if p_mode = 'normal' then cost := p_bet;
+  elsif p_mode = 'ante' then cost := p_bet * 6 / 5; sp := 1.4;
+  elsif p_mode = 'buy' then cost := p_bet * price_buy;
+  else raise exception 'Unbekannter Modus'; end if;
+
+  select money into bal from public.profiles where id = uid for update;
+  if bal is null or bal < cost then raise exception 'Nicht genug Guthaben'; end if;
+
+  for i in 1..49 loop ty[i] := public.xmas_pick(sp); end loop;
+
+  if p_mode = 'buy' then
+    -- alle 4 Rentiere auf dem Feld, dazu ein Schlitten direkt neben dem ersten
+    for k in 1..4 loop
+      cand := array(select g from generate_series(1, 49) g where ty[g] not between 5 and 8);
+      x := cand[1 + floor(random() * array_length(cand, 1))::int];
+      ty[x] := 4 + k; v[x] := 0; m[x] := 1;
+      if k = 1 then d := x; end if;
+    end loop;
+    cand := array[]::int[];
+    for q in 1..49 loop
+      if ty[q] between 5 and 8 then
+        rr := (q - 1) / 7; cc := (q - 1) % 7;
+        for dr in -1..1 loop for dc in -1..1 loop
+          nr := rr + dr; nc := cc + dc;
+          if (dr <> 0 or dc <> 0) and nr between 0 and 6 and nc between 0 and 6 then
+            if ty[nr * 7 + nc + 1] not between 5 and 8 then cand := cand || (nr * 7 + nc + 1); end if;
+          end if;
+        end loop; end loop;
+      end if;
+    end loop;
+    if coalesce(array_length(cand, 1), 0) = 0 then cand := array(select g from generate_series(1, 49) g where ty[g] not between 5 and 8); end if;
+    x := cand[1 + floor(random() * array_length(cand, 1))::int];
+    ty[x] := 9;
+  end if;
+
+  grid0 := jsonb_build_object('ty', to_jsonb(ty), 'v', to_jsonb(v), 'm', to_jsonb(m));
+
+  loop
+    exit when nstep >= 25;
+    -- Wer sammelt was ein?
+    coll := array_fill(0, array[49]);
+    ncoll := 0; sc := 0; rc := 0;
+    for d in 1..49 loop
+      if ty[d] between 5 and 8 then
+        k := ty[d] - 4;
+        rr := (d - 1) / 7; cc := (d - 1) % 7;
+        for dr in -1..1 loop for dc in -1..1 loop
+          nr := rr + dr; nc := cc + dc;
+          if (dr <> 0 or dc <> 0) and nr between 0 and 6 and nc between 0 and 6 then
+            n := nr * 7 + nc + 1;
+            if coll[n] = 0 and (ty[n] = k or ty[n] between 9 and 14) then coll[n] := d; end if;
+          end if;
+        end loop; end loop;
+      end if;
+    end loop;
+    for n in 1..49 loop
+      if coll[n] > 0 then
+        ncoll := ncoll + 1;
+        if ty[n] = 9 then sc := sc + 1; end if;
+        if ty[n] = 10 then rc := rc + 1; end if;
+      end if;
+    end loop;
+    exit when ncoll = 0;
+    nstep := nstep + 1;
+    pre := jsonb_build_object('ty', to_jsonb(ty), 'v', to_jsonb(v), 'm', to_jsonb(m));
+    j_col := '[]'::jsonb; j_bells := '[]'::jsonb; j_trees := '[]'::jsonb; j_santa := '[]'::jsonb; j_route := null;
+    steppay := 0;
+
+    -- Glocken: Farbe des einsammelnden Rentiers wird mehr wert
+    for n in 1..49 loop
+      if coll[n] > 0 and ty[n] = 12 then
+        k := ty[coll[n]] - 4;
+        cm[k] := least(cm[k] + 1, 10);
+        j_bells := j_bells || jsonb_build_object('cell', n, 'by', coll[n], 'color', k, 'cm', cm[k]);
+      end if;
+    end loop;
+    -- Baeume: Geschenke rundherum x2
+    for n in 1..49 loop
+      if coll[n] > 0 and ty[n] = 11 then
+        j_aff := '[]'::jsonb;
+        rr := (n - 1) / 7; cc := (n - 1) % 7;
+        for dr in -1..1 loop for dc in -1..1 loop
+          nr := rr + dr; nc := cc + dc;
+          if (dr <> 0 or dc <> 0) and nr between 0 and 6 and nc between 0 and 6 then
+            q := nr * 7 + nc + 1;
+            if ty[q] in (1, 2, 3, 4, 13, 14) then
+              m[q] := least(m[q] * 2, 8);
+              j_aff := j_aff || to_jsonb(q);
+            end if;
+          end if;
+        end loop; end loop;
+        j_trees := j_trees || jsonb_build_object('cell', n, 'cells', j_aff);
+      end if;
+    end loop;
+    -- Auszahlung
+    for n in 1..49 loop
+      if coll[n] > 0 then
+        p := 0;
+        if ty[n] between 1 and 4 then p := base[ty[n]] * cm[ty[n]] * m[n];
+        elsif ty[n] = 13 then p := v[n] * m[n];
+        elsif ty[n] = 14 then p := 5000;
+        end if;
+        steppay := steppay + p;
+        j_col := j_col || jsonb_build_object('cell', n, 'ty', ty[n], 'by', coll[n], 'pay', round(p, 3), 'v', v[n], 'm', m[n]);
+      end if;
+    end loop;
+    total := total + steppay;
+
+    -- einsammeln, fallen lassen, auffuellen
+    for n in 1..49 loop
+      if coll[n] > 0 then ty[n] := 0; v[n] := 0; m[n] := 1; end if;
+    end loop;
+    for cc in 0..6 loop
+      wr := 6;
+      for rr in reverse 6..0 loop
+        idx := rr * 7 + cc + 1;
+        if ty[idx] <> 0 then
+          widx := wr * 7 + cc + 1;
+          if widx <> idx then
+            ty[widx] := ty[idx]; v[widx] := v[idx]; m[widx] := m[idx];
+            ty[idx] := 0; v[idx] := 0; m[idx] := 1;
+          end if;
+          wr := wr - 1;
+        end if;
+      end loop;
+      for rr in reverse wr..0 loop
+        idx := rr * 7 + cc + 1;
+        ty[idx] := public.xmas_pick(sp); v[idx] := 0; m[idx] := 1;
+      end loop;
+    end loop;
+    mid := jsonb_build_object('ty', to_jsonb(ty), 'v', to_jsonb(v), 'm', to_jsonb(m));
+
+    -- Weihnachtsmann wirft Geschenke ab
+    for i in 1..(sc * 3) loop
+      cand := array(select g from generate_series(1, 49) g where ty[g] in (1, 2, 3, 4, 9, 10, 11, 12));
+      exit when coalesce(array_length(cand, 1), 0) = 0;
+      x := cand[1 + floor(random() * array_length(cand, 1))::int];
+      val := public.xmas_val();
+      if val = -1 then ty[x] := 14; v[x] := 0; else ty[x] := 13; v[x] := val; end if;
+      m[x] := 1;
+      j_santa := j_santa || jsonb_build_object('cell', x, 'ty', ty[x], 'v', v[x]);
+    end loop;
+
+    -- Wegweiser: Rentiere rennen weg und kommen woanders neu runter
+    if rc > 0 then
+      from_c := array(select g from generate_series(1, 49) g where ty[g] between 5 and 8);
+      if coalesce(array_length(from_c, 1), 0) > 0 then
+        dtypes := array[]::int[]; to_c := array[]::int[];
+        foreach x in array from_c loop
+          dtypes := dtypes || ty[x];
+          ty[x] := 1 + floor(random() * 4)::int; v[x] := 0; m[x] := 1;
+        end loop;
+        foreach k in array dtypes loop
+          cand := array(select g from generate_series(1, 49) g where ty[g] in (1, 2, 3, 4, 9, 10, 11, 12));
+          exit when coalesce(array_length(cand, 1), 0) = 0;
+          x := cand[1 + floor(random() * array_length(cand, 1))::int];
+          ty[x] := k; v[x] := 0; m[x] := 1;
+          to_c := to_c || x;
+        end loop;
+        j_route := jsonb_build_object('from', to_jsonb(from_c), 'to', to_jsonb(to_c), 'types', to_jsonb(dtypes));
+      end if;
+    end if;
+
+    steps := steps || jsonb_build_object(
+      'pre', pre, 'col', j_col, 'bells', j_bells, 'trees', j_trees, 'mid', mid,
+      'santa', j_santa, 'route', j_route,
+      'post', jsonb_build_object('ty', to_jsonb(ty), 'v', to_jsonb(v), 'm', to_jsonb(m)),
+      'cm', to_jsonb(cm), 'pay', round(steppay, 3)
+    );
+  end loop;
+
+  win := round(least(total, 5000) * p_bet)::bigint;
+  update public.profiles set money = money - cost + win where id = uid returning money into bal;
+
+  return json_build_object('grid0', grid0, 'steps', steps, 'win', win, 'cost', cost, 'balance', bal);
+end;
+$$;
+revoke all on function public.spin_xmas(bigint, text) from public, anon;
+grant execute on function public.spin_xmas(bigint, text) to authenticated;
+
+-- Notfall-Guthaben: Wer unter 10 Guthaben hat, kann "Marius ist der geilste" schreiben
+-- und bekommt 10.000. Hoechstens einmal pro Stunde. Die Pruefung laeuft auf dem Server.
+alter table public.profiles add column if not exists last_refill timestamptz;
+
+create or replace function public.claim_refill(p_text text)
+returns json
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  uid uuid := auth.uid();
+  bal bigint;
+  last_t timestamptz;
+  norm text;
+  wait_min int;
+begin
+  if uid is null then raise exception 'Nicht angemeldet'; end if;
+  norm := lower(regexp_replace(coalesce(p_text, ''), '[^[:alpha:] ]', '', 'g'));
+  norm := trim(regexp_replace(norm, '\s+', ' ', 'g'));
+  if norm not in ('marius ist der geilste', 'marius der geilste') then
+    raise exception 'Das ist nicht der richtige Satz';
+  end if;
+
+  select money, last_refill into bal, last_t from public.profiles where id = uid for update;
+  if bal is null then raise exception 'Kein Profil gefunden'; end if;
+  if bal >= 10 then raise exception 'Das geht nur, wenn dein Guthaben unter 10 liegt'; end if;
+  if last_t is not null and now() - last_t < interval '1 hour' then
+    wait_min := ceil(extract(epoch from (last_t + interval '1 hour' - now())) / 60)::int;
+    raise exception 'Noch % Minute(n) warten', wait_min;
+  end if;
+
+  update public.profiles set money = money + 10000, last_refill = now() where id = uid returning money into bal;
+  return json_build_object('balance', bal);
+end;
+$$;
+revoke all on function public.claim_refill(text) from public, anon;
+grant execute on function public.claim_refill(text) to authenticated;
+
+
+-- Supabase soll die neuen Funktionen sofort kennen
+notify pgrst, 'reload schema';

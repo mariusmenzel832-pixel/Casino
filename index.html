@@ -76,6 +76,10 @@
   .modal input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--gold); background: rgba(0,0,0,.35); color: var(--cream); font: inherit; }
   .modal input:focus-visible { outline: 3px solid var(--cream); }
   .modal .actions { display: flex; gap: 10px; margin-top: 18px; align-items: center; }
+  .refill { margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.2); font-family: system-ui, sans-serif; }
+  .refill h3 { font-size: 1rem; margin-bottom: 6px; }
+  .refill input { width: 100%; padding: 9px; margin: 8px 0; border-radius: 8px; border: 1px solid var(--gold); background: rgba(0,0,0,.35); color: var(--cream); font: inherit; }
+  #refill-msg { margin-top: 8px; font-size: .9rem; min-height: 1.3em; }
   .link { background: none; color: var(--gold); padding: 0; text-decoration: underline; font-weight: 400; }
   #auth-error { color: #ff9a9a; font-size: .85rem; margin-top: 12px; min-height: 1.2em; }
 </style>
@@ -135,6 +139,13 @@
     <h2>Rangliste</h2>
     <ol id="ranking"></ol>
     <p class="note">Alle registrierten Spieler, sortiert nach Guthaben.</p>
+    <div class="refill" id="refill" hidden>
+      <h3>Pleite? 💸</h3>
+      <p class="note">Hast du weniger als 10 Guthaben, schreib hier den Satz <b>Marius ist der geilste</b> und du bekommst 10.000 💰. Das geht höchstens einmal pro Stunde.</p>
+      <input id="refill-text" maxlength="60" placeholder="Schreib den Satz hier" autocomplete="off">
+      <button id="refill-btn">Aufladen</button>
+      <div id="refill-msg" role="status"></div>
+    </div>
   </aside>
 </main>
 
@@ -186,14 +197,28 @@
       $("balance").hidden = !data;
       if (data) { const d = Number(data.money) - START; $("my-delta").className = "delta " + cls(d); $("my-delta").textContent = signed(d); }
       $("auth-btn").textContent = "Abmelden";
+      $("refill").hidden = false;
     } else {
       $("user-name").textContent = "Gast";
       $("balance").hidden = true;
       $("my-delta").textContent = "";
       $("auth-btn").textContent = "Anmelden";
+      $("refill").hidden = true;
     }
     loadRanking();
   }
+
+  $("refill-btn").onclick = async () => {
+    const msg = $("refill-msg");
+    msg.className = ""; msg.textContent = "…";
+    $("refill-btn").disabled = true;
+    const { data, error } = await db.rpc("claim_refill", { p_text: $("refill-text").value });
+    $("refill-btn").disabled = false;
+    if (error) { msg.className = "minus"; msg.textContent = error.message; return; }
+    msg.className = "plus"; msg.textContent = "Geschafft! Du hast jetzt " + Number(data.balance).toLocaleString("de-DE") + " 💰";
+    $("refill-text").value = "";
+    refreshUser();
+  };
 
   function setMode(m) {
     mode = m;
