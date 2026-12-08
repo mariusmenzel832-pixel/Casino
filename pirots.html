@@ -65,7 +65,7 @@
   .cell { background: rgba(255,255,255,.045); box-shadow: inset 0 0 0 1px rgba(255,255,255,.05); }
   .cell:nth-child(even) { background: rgba(255,255,255,.075); }
   .tiles { position: absolute; inset: 0; }
-  .tile { position: absolute; left: 0; top: 0; width: calc(100% / 7); aspect-ratio: 1; padding: 7%; will-change: transform; }
+  .tile { position: absolute; left: 0; top: 0; width: calc(100% / 7); aspect-ratio: 1; padding: 1.5%; will-change: transform; }
   .tile .in { width: 100%; height: 100%; }
   .tile svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 3px 3px rgba(0,0,0,.45)); overflow: visible; }
   .tile.glow .in { animation: glow .4s ease infinite alternate; }
@@ -182,7 +182,7 @@
     <div class="lg"><span id="lg4"></span><span><b>Gold</b>: verwandelt Felder in Münzen</span></div>
     <h3>Spezialsymbole</h3>
     <p>Sie werden eingesammelt, wenn sie an einen Gewinn grenzen:</p>
-    <div class="lg"><span id="lg5"></span><span><b>Bombe</b>: sprengt 3×3, die Steine füttern ihre Papageien</span></div>
+    <div class="lg"><span id="lg5"></span><span><b>TNT</b>: sprengt 3×3, die Steine füttern ihre Papageien</span></div>
     <div class="lg"><span id="lg6"></span><span><b>Feder</b>: der Papagei bekommt 4 Steine extra</span></div>
     <div class="lg"><span id="lg7"></span><span><b>Münze</b>: sofortiger Gewinn, mit Level-Bonus</span></div>
     <h3>Steinwerte <small style="font:.72rem system-ui">(pro Stein über 4, Level 1)</small></h3>
@@ -215,17 +215,40 @@
   };
 
   // ---------- Grafiken (SVG)
+  const mixc = (a, b, t) => { const f = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)); const x = f(a), y = f(b); return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, "0")).join(""); };
+  const pts = arr => arr.map(q => q[0].toFixed(1) + "," + q[1].toFixed(1)).join(" ");
+  // Jede Farbe hat ihre eigene Schliffform
+  const SHAPES = {
+    1: Array.from({ length: 12 }, (_, k) => [50 + 45 * Math.cos(k * Math.PI / 6), 50 + 45 * Math.sin(k * Math.PI / 6)]),   // rund (Brillant)
+    2: [[50, 3], [94, 42], [50, 97], [6, 42]],                                                                                 // Diamant
+    3: [[30, 5], [70, 5], [93, 24], [93, 76], [70, 95], [30, 95], [7, 76], [7, 24]],                                           // Smaragd
+    4: [[50, 3], [93, 27], [93, 73], [50, 97], [7, 73], [7, 27]]                                                               // Sechseck
+  };
   function gemSvg(c) {
-    const p = GEMS[c];
-    return '<svg viewBox="0 0 100 100"><polygon points="50,6 90,30 90,70 50,94 10,70 10,30" fill="' + p.m + '"/>' +
-      '<polygon points="50,6 90,30 50,50 10,30" fill="' + p.l + '"/><polygon points="10,30 50,50 50,94 10,70" fill="' + p.m + '"/>' +
-      '<polygon points="90,30 50,50 50,94 90,70" fill="' + p.d + '"/><polygon points="30,30 50,19 62,26 40,38" fill="#fff" opacity=".6"/>' +
-      '<polygon points="50,6 90,30 90,70 50,94 10,70 10,30" fill="none" stroke="' + p.d + '" stroke-width="3" stroke-linejoin="round"/></svg>';
+    const p = GEMS[c], O = SHAPES[c], n = O.length, cx = 50, cy = 50;
+    const I = O.map(q => [cx + (q[0] - cx) * 0.52, cy + (q[1] - cy) * 0.52]);
+    let h = '<svg viewBox="0 0 100 100"><polygon points="' + pts(O) + '" fill="' + p.d + '"/>';
+    for (let k = 0; k < n; k++) {
+      const j = (k + 1) % n;
+      const mx = (O[k][0] + O[j][0]) / 2 - cx, my = (O[k][1] + O[j][1]) / 2 - cy;
+      const t = (1 + Math.sin(Math.atan2(my, mx))) / 2;          // oben hell, unten dunkel
+      const col = mixc(mixc(p.l, p.m, t * 0.7), p.d, Math.max(0, t - 0.55) * 1.2);
+      h += '<polygon points="' + pts([O[k], O[j], I[j], I[k]]) + '" fill="' + col + '" stroke="' + p.d + '" stroke-opacity=".35" stroke-width="1"/>';
+    }
+    h += '<polygon points="' + pts(I) + '" fill="' + mixc(p.l, "#ffffff", 0.3) + '" stroke="' + p.d + '" stroke-opacity=".4" stroke-width="1.5"/>' +
+      '<polygon points="' + pts(I.map(q => [cx + (q[0] - cx) * 0.5 - 6, cy + (q[1] - cy) * 0.5 - 6])) + '" fill="#fff" opacity=".45"/>' +
+      '<polygon points="' + pts(O) + '" fill="none" stroke="' + p.d + '" stroke-width="3" stroke-linejoin="round"/>' +
+      '<path d="M24 20 L28 12 L32 20 L40 24 L32 28 L28 36 L24 28 L16 24Z" fill="#fff" opacity=".85" transform="translate(6 -2) scale(.8)"/></svg>';
+    return h;
   }
-  const bombSvg = () => '<svg viewBox="0 0 100 100"><defs><radialGradient id="bgr" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#7c7c8e"/><stop offset="1" stop-color="#14141c"/></radialGradient></defs>' +
-    '<circle cx="48" cy="60" r="32" fill="url(#bgr)"/><rect x="40" y="24" width="16" height="10" rx="3" fill="#4a4a55"/><path d="M50 24 C52 14 62 14 68 8" stroke="#a0693a" stroke-width="4" fill="none" stroke-linecap="round"/>' +
-    '<polygon class="spark" points="70,0 73,6 80,6 74,10 77,17 70,12 63,17 66,10 60,6 67,6" fill="#ffd24a"/><ellipse cx="36" cy="48" rx="9" ry="5" fill="#fff" opacity=".3" transform="rotate(-30 36 48)"/>' +
-    '<path d="M38 62 L58 62 M48 52 L48 72" stroke="#ff4d4d" stroke-width="4" stroke-linecap="round" opacity=".85"/></svg>';
+  // TNT-Buendel
+  const bombSvg = () => '<svg viewBox="0 0 100 100">' +
+    '<path d="M50 30 C52 18 62 16 68 8" stroke="#8a5a2b" stroke-width="4" fill="none" stroke-linecap="round"/>' +
+    '<polygon class="spark" points="70,0 73,6 80,6 74,10 77,17 70,12 63,17 66,10 60,6 67,6" fill="#ffd24a"/>' +
+    '<rect x="10" y="30" width="24" height="62" rx="6" fill="#d62828" stroke="#7a0f12" stroke-width="3"/><rect x="38" y="26" width="24" height="66" rx="6" fill="#e63946" stroke="#7a0f12" stroke-width="3"/><rect x="66" y="30" width="24" height="62" rx="6" fill="#d62828" stroke="#7a0f12" stroke-width="3"/>' +
+    '<rect x="14" y="34" width="5" height="52" rx="2.5" fill="#fff" opacity=".28"/><rect x="42" y="30" width="5" height="56" rx="2.5" fill="#fff" opacity=".28"/>' +
+    '<rect x="6" y="50" width="88" height="26" rx="4" fill="#f6d365" stroke="#8a5a00" stroke-width="3"/>' +
+    '<text x="50" y="70" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-size="20" fill="#2a1a00">TNT</text></svg>';
   const featherSvg = () => '<svg viewBox="0 0 100 100"><defs><linearGradient id="fgr" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#7cc4ff"/><stop offset="1" stop-color="#f2fbff"/></linearGradient></defs>' +
     '<path d="M82 10 C44 12 18 40 18 86 C34 76 42 68 48 60 C68 58 86 42 82 10Z" fill="url(#fgr)" stroke="#3b8fd0" stroke-width="3" stroke-linejoin="round"/>' +
     '<path d="M18 92 L62 38" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><path d="M36 70 L48 78 M46 58 L60 66 M56 48 L68 52 M28 80 L34 88" stroke="#8cc8ff" stroke-width="2.5" stroke-linecap="round"/>' +
