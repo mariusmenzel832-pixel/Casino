@@ -162,6 +162,7 @@
   const BETS = [5, 10, 20, 50, 100];   // Einsatz pro Linie, passend zur Datenbank
   const PRICE_BUY = 32;
   const { $, sleep, fmt, num, signed, cls, START } = Casino;
+  let runWin = 0;
   let bet = 10, nLines = 10, balance = 0, busy = false, loggedIn = false;
 
   // Deko im Hintergrund
@@ -285,6 +286,7 @@
       for (let c = 0; c < w.n; c++) cells.push(cellEl(c, LINES[w.line - 1][c]));
       cells.forEach(e => e.classList.add("win"));
       Sound.sfx("win", Math.min(4, 1 + Math.floor(w.mult / 40)));
+      runWin += w.mult * lb; winFlag.set(runWin);
       $("msg").innerHTML = "Linie " + w.line + ": " + w.n + "× " + SYM[w.sym] + " <span class='plus'>+" + fmt(w.mult * lb) + "</span>";
       await sleep(fast ? 420 : 700);
       cells.forEach(e => e.classList.remove("win"));
@@ -302,6 +304,7 @@
     $("msg").innerHTML = SYM[rd.sym] + " erweitert sich auf " + rd.exp_reels.length + (rd.exp_reels.length === 1 ? " Walze" : " Walzen");
     await sleep(1000);
     if (Number(rd.exp_pay) > 0) {
+      runWin += Number(rd.exp_pay); winFlag.set(runWin);
       const cs = [];
       rd.exp_reels.forEach(c => { for (let r = 0; r < 3; r++) cs.push(cellEl(c, r)); });
       cs.forEach(e => e.classList.add("win"));
@@ -338,7 +341,7 @@
     if (balance < cost) { $("msg").textContent = "Nicht genug Guthaben."; return; }
     busy = true; refreshButtons(); $("msg").textContent = "";
     $("bonussym").textContent = "–";
-    Sound.unlock(); Sound.mood("base");
+    Sound.unlock(); Sound.mood("base"); winFlag.hide(); runWin = 0;
 
     const { data, error } = await db.rpc("spin_book", { p_linebet: bet, p_lines: nLines, p_mode: mode });
     if (error) { $("msg").textContent = "Fehler: " + error.message; busy = false; refreshButtons(); return; }
@@ -356,6 +359,7 @@
       if (baseRound.books >= 3) {
         markBooks(baseRound.grid, true);
         Sound.sfx("scatter");
+        runWin += Number(baseRound.scatter_pay); winFlag.set(runWin);
         $("msg").innerHTML = baseRound.books + "× 📖 <span class='plus'>+" + fmt(baseRound.scatter_pay) + "</span>";
         await sleep(1300);
         markBooks(baseRound.grid, false);
@@ -380,6 +384,7 @@
         if (rd.books >= 3) {
           markBooks(rd.grid, true);
           Sound.sfx("scatter");
+          runWin += Number(rd.scatter_pay); winFlag.set(runWin);
           $("msg").innerHTML = rd.books + "× 📖 <span class='plus'>+" + fmt(rd.scatter_pay) + "</span>";
           await sleep(1000);
           markBooks(rd.grid, false);
@@ -404,6 +409,7 @@
     $("msg").innerHTML = data.win > 0
       ? 'Auszahlung ' + fmt(data.win) + ' <span class="' + cls(net) + '">(' + signed(net) + ')</span>' + cap
       : 'Leider nichts <span class="minus">(' + signed(-cost) + ')</span>';
+    if (data.win > 0) winFlag.set(data.win);
     if (data.win > 0) Sound.sfx("win", 2); else Sound.sfx("lose");
     await bigWin(Number(data.win), total);
     busy = false; refreshButtons();
@@ -417,6 +423,7 @@
 
   $("spin").onclick = () => spin();
   const fxc = new Casino.Particles($("fx"));
+  const winFlag = Casino.WinFlag($("reels"));
   Sound.controls($("snd"));
   Sound.music("book");
   refreshButtons();

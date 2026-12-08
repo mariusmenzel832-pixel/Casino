@@ -27,6 +27,26 @@
     return { state: "ok", balance: Number(data.money) };
   }
 
+  // Grosse Gewinnanzeige direkt auf dem Spielfeld
+  function WinFlag(host) {
+    if (!document.getElementById("cb-winflag-css")) {
+      const st = document.createElement("style"); st.id = "cb-winflag-css";
+      st.textContent = ".winflag{position:absolute;left:50%;top:10px;transform:translateX(-50%) scale(.6);z-index:20;pointer-events:none;opacity:0;transition:opacity .2s;padding:6px 22px;border-radius:999px;font:900 clamp(1.3rem,5.5vw,2rem) system-ui,sans-serif;color:#fff;letter-spacing:.5px;white-space:nowrap;background:linear-gradient(#3be08a,#0c9a52);border:3px solid #fff;box-shadow:0 6px 18px rgba(0,0,0,.45),0 0 22px rgba(80,255,150,.7);text-shadow:0 2px 0 rgba(0,0,0,.45)}" +
+        ".winflag.show{opacity:1;transform:translateX(-50%) scale(1)}" +
+        ".winflag.pop{animation:wfpop .35s ease}" +
+        "@keyframes wfpop{0%{transform:translateX(-50%) scale(1)}45%{transform:translateX(-50%) scale(1.28)}100%{transform:translateX(-50%) scale(1)}}";
+      document.head.appendChild(st);
+    }
+    const el = document.createElement("div"); el.className = "winflag"; host.appendChild(el);
+    return {
+      set(amount) {
+        el.textContent = "+" + Number(amount).toLocaleString("de-DE") + " 💰";
+        el.classList.add("show"); el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
+      },
+      hide() { el.classList.remove("show", "pop"); }
+    };
+  }
+
   // Bestaetigungs-Dialog (z. B. fuer Kaeufe)
   let styled = false;
   function confirmBox(title, html, okText) {
@@ -106,5 +126,5 @@
     }
   }
 
-  g.Casino = { db, $, sleep, num, fmt, signed, cls, START, auth, confirmBox, Particles };
+  g.Casino = { db, $, sleep, num, fmt, signed, cls, START, auth, WinFlag, confirmBox, Particles };
 })(window);

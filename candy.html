@@ -309,6 +309,7 @@
       setLevels(st.levels);
       state.running += Number(st.pay);
       $("msg").innerHTML = (state.prefix || "") + 'Gewinn bisher: <span class="plus">' + fmt(state.running) + '</span>';
+      winFlag.set(state.running);
       await sleep(state.free ? 650 : 850);
       hits.forEach(h => { tiles[h].classList.remove("glow"); tiles[h].classList.add("out"); });
       Sound.sfx("pop");
@@ -335,7 +336,7 @@
     const cost = costOf(mode);
     if (balance < cost) { $("msg").textContent = "Nicht genug Guthaben."; return; }
     busy = true; refreshButtons(); $("msg").textContent = "";
-    Sound.unlock(); Sound.sfx("spin");
+    Sound.unlock(); Sound.sfx("spin"); winFlag.hide();
 
     const { data, error } = await db.rpc("spin_candy", { p_bet: bet, p_mode: mode });
     if (error) { $("msg").textContent = "Fehler: " + error.message; busy = false; refreshButtons(); return; }
@@ -398,7 +399,7 @@
     $("msg").innerHTML = data.win > 0
       ? 'Auszahlung ' + fmt(data.win) + ' <span class="' + cls(net) + '">(' + signed(net) + ')</span>' + (Number(data.win) >= 5000 * bet ? " 🏆 MAX WIN!" : "")
       : 'Leider nichts <span class="minus">(' + signed(-cost) + ')</span>';
-    if (data.win > 0) Sound.sfx("win", 2);
+    if (data.win > 0) { Sound.sfx("win", 2); winFlag.set(data.win); }
     await bigWin(Number(data.win));
     busy = false; refreshButtons();
   }
@@ -416,6 +417,7 @@
 
   $("spin").onclick = () => spin();
   const fxc = new Casino.Particles($("fx"));
+  const winFlag = Casino.WinFlag(document.querySelector(".board"));
   Sound.controls($("snd"));
   Sound.music("candy");
   refreshButtons();

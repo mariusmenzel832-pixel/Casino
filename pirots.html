@@ -279,6 +279,7 @@
   const W = ms => sleep(turbo ? ms * 0.45 : ms);
   const machine = $("machine"), board = $("board");
   const fxc = new Casino.Particles($("fx"));
+  const winFlag = Casino.WinFlag($("board"));
 
   for (let c = 1; c <= 4; c++) {
     const d = document.createElement("div");
@@ -409,8 +410,9 @@
       if (cl.pay > 0) floatText(cx, cy, "+" + num(cl.pay));
       fxc.burst(cx, cy, [GEMS[cl.color].l, "#fff"], 12, 160, { life: .6, size: 4, shape: "star" });
     });
-    state.running += st.clusters.reduce((s, c) => s + c.pay, 0);
+    state.running += Number(st.pay);
     $("msg").innerHTML = 'Gewinn bisher: <span class="plus">' + fmt(state.running) + '</span>';
+    winFlag.set(state.running);
     await W(650);
 
     // Spezialsymbole
@@ -548,7 +550,7 @@
     const cost = costOf(mode);
     if (balance < cost) { $("msg").textContent = "Nicht genug Guthaben."; return; }
     busy = true; renderInfo(); $("msg").textContent = "";
-    Sound.unlock(); Sound.sfx("spin");
+    Sound.unlock(); Sound.sfx("spin"); winFlag.hide();
     const { data, error } = await db.rpc("spin_pirots", { p_bet: bet, p_mode: mode });
     if (error) { $("msg").textContent = "Fehler: " + error.message; busy = false; renderInfo(); return; }
     balance -= cost; $("balance").textContent = fmt(balance);
@@ -573,7 +575,7 @@
     $("msg").innerHTML = data.win > 0
       ? 'Auszahlung ' + fmt(data.win) + ' <span class="' + cls(net) + '">(' + signed(net) + ')</span>'
       : 'Leider nichts <span class="minus">(' + signed(-data.cost) + ')</span>';
-    if (data.win > 0) Sound.sfx("win", 2);
+    if (data.win > 0) { Sound.sfx("win", 2); winFlag.set(data.win); }
     await bigWin(Number(data.win));
     busy = false; renderInfo();
   }
